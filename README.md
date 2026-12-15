@@ -50,7 +50,7 @@ npm install test-portal-integration-cli
 ### Direct execution (no installation required)
 
 ```bash
-npx test-portal-integration-cli@1.1.2 -i report.json -t playwright -o converted.json
+npx test-portal-integration-cli@2.1.0 -i report.json -t playwright -o converted.json
 ```
 
 Global installation exposes `test-portal-cli`. For a project-local installation,
@@ -72,7 +72,7 @@ steps:
     env:
       TEST_PORTAL_URL: ${{ secrets.TEST_PORTAL_URL }}
       TEST_PORTAL_API_KEY: ${{ secrets.TEST_PORTAL_API_KEY }}
-    run: npx --yes test-portal-integration-cli@1.1.2 -i report.json -t playwright
+    run: npx --yes test-portal-integration-cli@2.1.0 -i report.json -t playwright
 ```
 
 ## Migration from GitHub Packages
@@ -82,7 +82,7 @@ Replace `@vention-test-portal/test-portal-integration-cli` dependencies with
 
 ```bash
 npm uninstall @vention-test-portal/test-portal-integration-cli
-npm install test-portal-integration-cli@1.1.2
+npm install test-portal-integration-cli@2.1.0
 ```
 
 Remove the obsolete `@vention-test-portal:registry=https://npm.pkg.github.com`
@@ -117,7 +117,7 @@ TEST_ENVIRONMENT=develop
 EXECUTION_TYPE=release \
 TEST_ENVIRONMENT=develop \
 GITHUB_ACTIONS=true GITHUB_RUN_NUMBER=42 GITHUB_WORKFLOW=e2e \
-npx test-portal-integration-cli@1.1.2 -i examples/playwright-example.json -t playwright
+npx test-portal-integration-cli@2.1.0 -i examples/playwright-example.json -t playwright
 ```
 
 ### CLI Examples
@@ -405,7 +405,7 @@ Use repository secrets to configure the Test Portal URL and API key:
     TEST_PORTAL_URL: ${{ secrets.TEST_PORTAL_URL }}
     TEST_PORTAL_API_KEY: ${{ secrets.TEST_PORTAL_API_KEY }}
   run: |
-    npx test-portal-integration-cli@1.1.2 -i test-results.json -t playwright
+    npx test-portal-integration-cli@2.1.0 -i test-results.json -t playwright
 ```
 
 ### With File Output
@@ -416,7 +416,7 @@ Use repository secrets to configure the Test Portal URL and API key:
     TEST_PORTAL_URL: ${{ secrets.TEST_PORTAL_URL }}
     TEST_PORTAL_API_KEY: ${{ secrets.TEST_PORTAL_API_KEY }}
   run: |
-    npx test-portal-integration-cli@1.1.2 -i test-results.json -t playwright \
+    npx test-portal-integration-cli@2.1.0 -i test-results.json -t playwright \
       --output artifacts/unified-report.json
 
 - name: Upload Test Results
@@ -434,7 +434,7 @@ test_report_conversion:
     TEST_PORTAL_URL: $TEST_PORTAL_URL
     TEST_PORTAL_API_KEY: $TEST_PORTAL_API_KEY
   script:
-    - npx test-portal-integration-cli@1.1.2 -i test-results.json -t playwright
+    - npx test-portal-integration-cli@2.1.0 -i test-results.json -t playwright
 ```
 
 ## 🛠️ Development

@@ -52,4 +52,4 @@ into unified format.
 
 ## Releasing
 
-Publish to public npm only through the manual GitHub Actions Run workflow button. Select a reviewed stable release tag and explicit trusted/bootstrap authentication; tag pushes do not publish. The first release is `test-portal-integration-cli@1.1.2` under `igor_ventionteams`. The workflow must be available on the GitHub default branch. See [docs/RELEASING.md](docs/RELEASING.md) for bootstrap credential identity checks, trusted-publisher setup and credential removal, validation, and separate public installation/live upload acceptance.
+Publish to public npm only through the manual GitHub Actions Run workflow button. Select a reviewed stable release tag and explicit trusted/bootstrap authentication; tag pushes do not publish. The first release is `test-portal-integration-cli@2.1.0` under `igor_ventionteams`. The workflow must be available on the GitHub default branch. See [docs/RELEASING.md](docs/RELEASING.md) for bootstrap credential identity checks, trusted-publisher setup and credential removal, validation, and separate public installation/live upload acceptance.
