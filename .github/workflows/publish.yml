@@ -1,38 +1,135 @@
-name: Publish CLI to GitHub Packages
+name: Publish CLI to public npm
 
 on:
-  push:
-    tags:
-      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing stable release tag (first release: v1.1.2)'
+        required: true
+        type: string
+      authentication:
+        description: 'Use bootstrap only for the first publication'
+        required: true
+        default: trusted
+        type: choice
+        options:
+          - trusted
+          - bootstrap
 
 permissions:
   contents: read
-  packages: write
+
+concurrency:
+  group: public-npm-release
+  cancel-in-progress: false
 
 jobs:
   publish:
     runs-on: ubuntu-latest
-
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      AUTHENTICATION: ${{ inputs.authentication }}
     steps:
-      - name: Checkout
+      - name: Validate tag input
+        shell: bash
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo 'Select an existing stable vX.Y.Z tag'; exit 1; }
+
+      - name: Checkout selected release tag
         uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.release_tag }}
+          persist-credentials: false
 
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
-          registry-url: 'https://npm.pkg.github.com'
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
 
-      - name: Configure npm auth
-        run: |
-          echo "@vention-test-portal:registry=https://npm.pkg.github.com" >> .npmrc
-          echo "//npm.pkg.github.com/:_authToken=${{ secrets.GITHUB_TOKEN }}" >> .npmrc
+      - name: Validate source and version
+        id: source
+        run: node scripts/release-check.js source "$RELEASE_TAG"
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Build
-        run: npm run build --if-present
+      - name: Validate
+        run: |
+          npm run format:check
+          npm run typecheck
+          npm run lint
+          npm test -- --runInBand
+          node --test scripts/release-check.test.js
+          npm run clean
+          npm run build
 
-      - name: Publish package
-        run: npm publish
+      - name: Pack release
+        id: pack
+        shell: bash
+        run: |
+          npm pack --json --pack-destination "$RUNNER_TEMP" > "$RUNNER_TEMP/pack.json"
+          node -e 'const fs=require("fs"); const p=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/pack.json"))[0]; fs.appendFileSync(process.env.GITHUB_OUTPUT, "archive="+process.env.RUNNER_TEMP+"/"+p.filename+"\n")'
+
+      - name: Smoke-test the release archive
+        env:
+          ARCHIVE: ${{ steps.pack.outputs.archive }}
+        run: npm run smoke:package -- "$ARCHIVE"
+
+      - name: Check public registry before publication
+        run: node scripts/release-check.js preflight "$AUTHENTICATION"
+
+      - name: Check npm supports trusted publishing
+        run: node -e 'const v=require("child_process").execFileSync("npm",["--version"],{encoding:"utf8"}).trim().split(".").map(Number); if(v[0]<11||(v[0]===11&&(v[1]<5||(v[1]===5&&v[2]<1)))) throw Error("npm >=11.5.1 is required")'
+
+      - name: Verify bootstrap publisher and publish
+        id: bootstrap
+        if: inputs.authentication == 'bootstrap'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          ARCHIVE: ${{ steps.pack.outputs.archive }}
+        run: |
+          node scripts/release-check.js publisher
+          npm publish "$ARCHIVE" --access public --registry=https://registry.npmjs.org --ignore-scripts
+
+      - name: Publish with trusted identity
+        id: trusted
+        if: inputs.authentication == 'trusted'
+        env:
+          ARCHIVE: ${{ steps.pack.outputs.archive }}
+        run: |
+          unset NODE_AUTH_TOKEN NPM_TOKEN
+          npm publish "$ARCHIVE" --access public --registry=https://registry.npmjs.org --ignore-scripts
+
+      - name: Verify public publication
+        id: verify
+        run: node scripts/release-check.js verify
+
+      - name: Release result
+        if: always()
+        env:
+          BOOTSTRAP_RESULT: ${{ steps.bootstrap.outcome }}
+          TRUSTED_RESULT: ${{ steps.trusted.outcome }}
+          VERIFY_RESULT: ${{ steps.verify.outcome }}
+          VERSION: ${{ steps.source.outputs.version }}
+          COMMIT: ${{ steps.source.outputs.commit }}
+        shell: bash
+        run: |
+          {
+            echo "Package: test-portal-integration-cli@$VERSION"
+            echo "Source: $RELEASE_TAG ($COMMIT)"
+            echo "Authentication: $AUTHENTICATION (required owner: igor_ventionteams)"
+            if [[ "$BOOTSTRAP_RESULT" == success || "$TRUSTED_RESULT" == success ]]; then
+              if [[ "$VERIFY_RESULT" == success ]]; then
+                echo 'Publication succeeded; public registry metadata verified.'
+                echo "npx test-portal-integration-cli@$VERSION -i report.json -t playwright -o converted.json"
+              else
+                echo 'Publication succeeded but public verification failed. Inspect npm before retrying; this version is immutable.'
+              fi
+            else
+              echo 'Publication was not confirmed. Inspect errors and npm state before any retry; no automatic second attempt was made.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

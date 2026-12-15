@@ -1,8 +1,8 @@
 # 🧪 Test Report Converter
 
-[![npm version](https://img.shields.io/npm/v/@vention-test-portal/test-portal-integration-cli)](https://www.npmjs.com/package/@vention-test-portal/test-portal-integration-cli)
+[![npm version](https://img.shields.io/npm/v/test-portal-integration-cli)](https://www.npmjs.com/package/test-portal-integration-cli)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![Tests](https://github.com/Vention-Test-Portal/test-portal-integration-cli/workflows/Tests/badge.svg)](https://github.com/Vention-Test-Portal/test-portal-integration-cli/actions)
+[![Tests](https://github.com/VENTIONINC/TestPortal-cli/workflows/Tests/badge.svg)](https://github.com/VENTIONINC/TestPortal-cli/actions)
 
 A powerful CLI tool and programmatic library for converting test reports from popular testing frameworks to unified format. Supports both local file output and remote webhook delivery with comprehensive retry logic and authentication.
 
@@ -21,76 +21,58 @@ A powerful CLI tool and programmatic library for converting test reports from po
 ### Global Installation (CLI)
 
 ```bash
-npm install -g @vention-test-portal/test-portal-integration-cli
+npm install -g test-portal-integration-cli
 ```
 
 ### Local Installation (Library)
 
 ```bash
-npm install @vention-test-portal/test-portal-integration-cli
+npm install test-portal-integration-cli
 ```
+
+### Direct execution (no installation required)
+
+```bash
+npx test-portal-integration-cli@1.1.2 -i report.json -t playwright -o converted.json
+```
+
+Global installation exposes `test-portal-cli`. For a project-local installation,
+use `npm exec -- test-portal-cli -i report.json -t playwright -o converted.json`.
+Public npm installation requires no registry credentials.
 
 ## 📦 GitHub Actions Usage
 
-To use this CLI in your GitHub Actions workflows to upload test reports:
-
-### 1. Configure Permissions and Secrets
-
-Ensure your workflow has permission to read packages and access the repository.
-
-### 2. Add Workflow Step
-
-Add the following step to your `.github/workflows/test.yml` (or equivalent):
+Generate a supported report first, then convert and upload it:
 
 ```yaml
 steps:
-  - name: Checkout
-    uses: actions/checkout@v4
-
-  - name: Set up Node
-    uses: actions/setup-node@v4
+  - uses: actions/checkout@v4
+  - uses: actions/setup-node@v4
     with:
       node-version: '22'
-      registry-url: 'https://npm.pkg.github.com'
-
-  - name: Configure npm auth for GitHub Packages
-    run: |
-      echo "@vention-test-portal:registry=https://npm.pkg.github.com" >> .npmrc
-      echo "//npm.pkg.github.com/:_authToken=${{ secrets.GITHUB_TOKEN }}" >> .npmrc
-
-  - name: Install test reporter CLI
-    run: |
-      npm install @vention-test-portal/test-portal-integration-cli
-
-  - name: Run tests
-    run: |
-      # Run your tests and generate a report (e.g., JUnit, JSON)
-      npm test -- --json --outputFile=report.json
-
+  # Your existing test step generates report.json in Playwright JSON format.
   - name: Send test report
     env:
       TEST_PORTAL_URL: ${{ secrets.TEST_PORTAL_URL }}
       TEST_PORTAL_API_KEY: ${{ secrets.TEST_PORTAL_API_KEY }}
-    run: |
-      # Use npx to run the CLI
-      npx test-portal-cli report.json
+    run: npx --yes test-portal-integration-cli@1.1.2 -i report.json -t playwright
 ```
 
-### 3. Local Development
+## Migration from GitHub Packages
 
-To use the package locally:
+Replace `@vention-test-portal/test-portal-integration-cli` dependencies with
+`test-portal-integration-cli` and update library imports to the unscoped name:
 
-1. Create a Personal Access Token (PAT) with `read:packages` scope.
-2. Add the following to your `~/.npmrc`:
-   ```ini
-   @vention-test-portal:registry=https://npm.pkg.github.com
-   //npm.pkg.github.com/:_authToken=YOUR_PAT
-   ```
-3. Install and run:
-   ```bash
-   npm install @vention-test-portal/test-portal-integration-cli
-   npx test-portal-cli report.json
-   ```
+```bash
+npm uninstall @vention-test-portal/test-portal-integration-cli
+npm install test-portal-integration-cli@1.1.2
+```
+
+Remove the obsolete `@vention-test-portal:registry=https://npm.pkg.github.com`
+entry from project/user npm configuration. Remove a GitHub Packages token entry
+only if no other dependency uses it. Preserve unrelated registry settings and
+`TEST_PORTAL_URL` / `TEST_PORTAL_API_KEY`. Existing installed `test-portal-cli`
+commands keep the same options. The old GitHub Packages versions remain available.
 
 ## 📖 Usage
 
@@ -118,7 +100,7 @@ TEST_ENVIRONMENT=develop
 EXECUTION_TYPE=release \
 TEST_ENVIRONMENT=develop \
 GITHUB_ACTIONS=true GITHUB_RUN_NUMBER=42 GITHUB_WORKFLOW=e2e \
-npx test-portal-cli -i examples/playwright-example.json -t playwright
+npx test-portal-integration-cli@1.1.2 -i examples/playwright-example.json -t playwright
 ```
 
 ### CLI Examples
@@ -143,7 +125,7 @@ test-portal-cli -i playwright-results.json -t playwright -o unified-report.json
 ### Programmatic Usage
 
 ```typescript
-import { convert } from '@vention-test-portal/test-portal-integration-cli';
+import { convert } from 'test-portal-integration-cli';
 
 const report = await convert({
   input: './playwright-results.json',
@@ -159,7 +141,7 @@ console.log('Conversion complete!', report);
 ### Required Options
 
 - `-i, --input <path>` - Path to source report file
-- `-t, --type <provider>` - Provider type: jest, playwright, cypress, junit, vitest, nunit, mocha, pytest
+- `-t, --type <provider>` - Provider type: jest, playwright, cypress, junit, vitest, nunit, mocha, pytest, testng
 
 ### Output Options
 
@@ -228,7 +210,7 @@ test-portal-cli -i results.json -t playwright \
 ### Basic Conversion
 
 ```typescript
-import { convert } from '@vention-test-portal/test-portal-integration-cli';
+import { convert } from 'test-portal-integration-cli';
 
 const report = await convert({
   input: './test-results.json',
@@ -240,14 +222,14 @@ const report = await convert({
 ### With Webhook
 
 ```typescript
-import { convert } from '@vention-test-portal/test-portal-integration-cli';
+import { convert } from 'test-portal-integration-cli';
 
 const report = await convert({
   input: './test-results.json',
   provider: 'playwright',
   webhook: {
     url: 'https://api.example.com/reports',
-    authToken: 'your-api-token',
+    headers: { 'X-API-Key': process.env.TEST_PORTAL_API_KEY! },
     retries: 3,
   },
 });
@@ -259,7 +241,7 @@ const report = await convert({
 import {
   convert,
   Converter,
-} from '@vention-test-portal/test-portal-integration-cli';
+} from 'test-portal-integration-cli';
 
 const converter = new Converter();
 
@@ -406,7 +388,7 @@ Use repository secrets to configure the Test Portal URL and API key:
     TEST_PORTAL_URL: ${{ secrets.TEST_PORTAL_URL }}
     TEST_PORTAL_API_KEY: ${{ secrets.TEST_PORTAL_API_KEY }}
   run: |
-    npx test-portal-cli -i test-results.json -t playwright
+    npx test-portal-integration-cli@1.1.2 -i test-results.json -t playwright
 ```
 
 ### With File Output
@@ -417,7 +399,7 @@ Use repository secrets to configure the Test Portal URL and API key:
     TEST_PORTAL_URL: ${{ secrets.TEST_PORTAL_URL }}
     TEST_PORTAL_API_KEY: ${{ secrets.TEST_PORTAL_API_KEY }}
   run: |
-    npx test-portal-cli -i test-results.json -t playwright \
+    npx test-portal-integration-cli@1.1.2 -i test-results.json -t playwright \
       --output artifacts/unified-report.json
 
 - name: Upload Test Results
@@ -435,14 +417,14 @@ test_report_conversion:
     TEST_PORTAL_URL: $TEST_PORTAL_URL
     TEST_PORTAL_API_KEY: $TEST_PORTAL_API_KEY
   script:
-    - npx test-portal-cli -i test-results.json -t playwright
+    - npx test-portal-integration-cli@1.1.2 -i test-results.json -t playwright
 ```
 
 ## 🛠️ Development
 
 ```bash
-git clone https://github.com/Vention-Test-Portal/test-portal-integration-cli.git
-cd test-portal-integration-cli
+git clone https://github.com/VENTIONINC/TestPortal-cli.git
+cd TestPortal-cli
 npm install
 
 # Copy .env.example to .env and configure
@@ -494,9 +476,9 @@ for the full text and [NOTICE](NOTICE) for the project copyright notice.
 
 ## 🔗 Links
 
-- [Create an issue](https://github.com/Vention-Test-Portal/test-portal-integration-cli/issues)
-- [View existing issues](https://github.com/Vention-Test-Portal/test-portal-integration-cli/issues)
-- [Check documentation](https://github.com/Vention-Test-Portal/test-portal-integration-cli/wiki)
+- [Create an issue](https://github.com/VENTIONINC/TestPortal-cli/issues)
+- [View existing issues](https://github.com/VENTIONINC/TestPortal-cli/issues)
+- [Check documentation](https://github.com/VENTIONINC/TestPortal-cli/wiki)
 
 ## 🙏 Acknowledgments
 
