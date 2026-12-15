@@ -8,24 +8,24 @@ const {
   preflight,
   verify,
 } = require('./release-check');
-const pkg = { name: 'test-portal-integration-cli', version: '1.1.2' };
+const pkg = { name: 'test-portal-integration-cli', version: '2.1.0' };
 const lock = { ...pkg, packages: { '': pkg } };
 const registry = (status, data) => async () => ({
   status,
   json: async () => data,
 });
 test('release identity accepts the initial version and rejects missing/invalid tags and metadata mismatches', () => {
-  assert.equal(validateRelease('v1.1.2', pkg, lock), '1.1.2');
-  for (const tag of ['', '1.1.2', 'v01.1.2', 'v1.1.3', 'v1.1.2-beta'])
+  assert.equal(validateRelease('v2.1.0', pkg, lock), '2.1.0');
+  for (const tag of ['', '2.1.0', 'v02.1.0', 'v2.1.1', 'v2.1.0-beta'])
     assert.throws(() => validateRelease(tag, pkg, lock));
   assert.throws(() =>
-    validateRelease('v1.1.2', { ...pkg, name: '@old/package' }, lock)
+    validateRelease('v2.1.0', { ...pkg, name: '@old/package' }, lock)
   );
   assert.throws(() =>
-    validateRelease('v1.1.2', pkg, { ...lock, version: '1.1.3' })
+    validateRelease('v2.1.0', pkg, { ...lock, version: '2.1.1' })
   );
   assert.throws(() =>
-    validateRelease('v1.1.2', pkg, {
+    validateRelease('v2.1.0', pkg, {
       ...lock,
       packages: { '': { ...pkg, name: 'wrong' } },
     })
@@ -36,16 +36,16 @@ test('publisher requires the corporate identity', () => {
   assert.throws(() => validatePublisher('personal-account'));
 });
 test('bootstrap only accepts confirmed absence, never transport/authentication errors', async () => {
-  await preflight('bootstrap', '1.1.2', registry(404));
+  await preflight('bootstrap', '2.1.0', registry(404));
   for (const status of [401, 403, 429, 500])
-    await assert.rejects(preflight('bootstrap', '1.1.2', registry(status)));
+    await assert.rejects(preflight('bootstrap', '2.1.0', registry(status)));
   await assert.rejects(
-    preflight('bootstrap', '1.1.2', async () => {
+    preflight('bootstrap', '2.1.0', async () => {
       throw new Error('network');
     })
   );
   await assert.rejects(
-    preflight('bootstrap', '1.1.2', registry(200, { versions: {} }))
+    preflight('bootstrap', '2.1.0', registry(200, { versions: {} }))
   );
 });
 test('trusted preflight rejects duplicate versions and incorrect ownership', async () => {
@@ -53,18 +53,18 @@ test('trusted preflight rejects duplicate versions and incorrect ownership', asy
     versions: {},
     maintainers: [{ name: 'igor_ventionteams' }],
   };
-  await preflight('trusted', '1.1.2', registry(200, existing));
+  await preflight('trusted', '2.1.0', registry(200, existing));
   await assert.rejects(
     preflight(
       'trusted',
-      '1.1.2',
-      registry(200, { ...existing, versions: { '1.1.2': {} } })
+      '2.1.0',
+      registry(200, { ...existing, versions: { '2.1.0': {} } })
     )
   );
   await assert.rejects(
     preflight(
       'trusted',
-      '1.1.2',
+      '2.1.0',
       registry(200, { ...existing, maintainers: [] })
     )
   );
@@ -73,7 +73,7 @@ test('verification is bounded and cannot publish or republish', async () => {
   let calls = 0;
   await assert.rejects(
     verify(
-      '1.1.2',
+      '2.1.0',
       async () => {
         calls++;
         return { status: 404 };
@@ -83,7 +83,7 @@ test('verification is bounded and cannot publish or republish', async () => {
   );
   assert.equal(calls, 6);
   await verify(
-    '1.1.2',
+    '2.1.0',
     registry(200, {
       ...pkg,
       dist: { tarball: 'https://registry.npmjs.org/archive.tgz' },
@@ -142,7 +142,7 @@ test('source check requires an actual matching tag and commit, not a branch', ()
   const script = path.resolve('scripts/release-check.js');
   const git = args => execFileSync('git', args, { cwd: temp, stdio: 'pipe' });
   const check = () =>
-    spawnSync(process.execPath, [script, 'source', 'v1.1.2'], {
+    spawnSync(process.execPath, [script, 'source', 'v2.1.0'], {
       cwd: temp,
       encoding: 'utf8',
     });
@@ -163,9 +163,9 @@ test('source check requires an actual matching tag and commit, not a branch', ()
       '-m',
       'fixture',
     ]);
-    git(['branch', 'v1.1.2']);
+    git(['branch', 'v2.1.0']);
     assert.notEqual(check().status, 0);
-    git(['tag', 'v1.1.2']);
+    git(['tag', 'v2.1.0']);
     assert.equal(check().status, 0);
     fs.writeFileSync(path.join(temp, 'other'), 'next commit');
     git(['add', '.']);

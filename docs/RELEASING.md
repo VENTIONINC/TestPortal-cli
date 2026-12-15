@@ -1,7 +1,7 @@
 # Release Guide
 
-Public package: `test-portal-integration-cli`. The first npm version remains
-`1.1.2`, with tag `v1.1.2`. The required npm owner is **igor_ventionteams**.
+Public package: `test-portal-integration-cli`. The first public npm version is
+`2.1.0`, with tag `v2.1.0`. This follows the existing repository tag `v2.0.0`. The required npm owner is **igor_ventionteams**.
 
 ## Prepare and review
 
@@ -13,7 +13,7 @@ Public package: `test-portal-integration-cli`. The first npm version remains
    The tag must also contain the release workflow, scripts, and package changes.
 3. Select the reviewed release commit and create its stable `vX.Y.Z` tag through
    the authorized release process. Package metadata, both lockfile versions and
-   names, and the tag must agree. For this first release use `v1.1.2`.
+   names, and the tag must agree. For this first release use `v2.1.0`.
 4. Check the exact version on public npm before release. Never overwrite or
    automatically bump a published version.
 
@@ -37,7 +37,7 @@ lookup error is never treated as proof that the package is absent.
 
 After an explicit release decision, open **Actions → Publish CLI to public npm →
 Run workflow**. Choose the reviewed workflow ref, set **release_tag** to
-`v1.1.2` and **authentication** to `bootstrap`. Bootstrap refuses an existing
+`v2.1.0` and **authentication** to `bootstrap`. Bootstrap refuses an existing
 package. Confirm the selected tag resolves to the intended commit before running.
 
 ## Validation and the tested archive
@@ -55,7 +55,7 @@ node --test scripts/release-check.test.js
 npm run clean
 npm run build
 npm pack --json --pack-destination /tmp
-npm run smoke:package -- /tmp/test-portal-integration-cli-1.1.2.tgz
+npm run smoke:package -- /tmp/test-portal-integration-cli-2.1.0.tgz
 ```
 
 The smoke check installs the archive in temporary directories without registry
@@ -80,15 +80,15 @@ second publication attempt runs.
 After successful publication, verify outside the checkout with no npm credentials:
 
 ```bash
-npm view test-portal-integration-cli@1.1.2 --registry=https://registry.npmjs.org
-npx test-portal-integration-cli@1.1.2 -i report.json -t playwright -o converted.json
+npm view test-portal-integration-cli@2.1.0 --registry=https://registry.npmjs.org
+npx test-portal-integration-cli@2.1.0 -i report.json -t playwright -o converted.json
 ```
 
 Use a supported Playwright JSON report. Separately verify upload against an
 **authorized** Test Portal environment using `TEST_PORTAL_URL` and
 `TEST_PORTAL_API_KEY`; fetching the CLI needs no registry authentication. Record
 local archive checks, workflow/public installation, and live upload separately.
-Never republish `1.1.2` to test setup; corrections require an approved new version.
+Never republish `2.1.0` to test setup; corrections require an approved new version.
 
 ## Switch to trusted publishing
 
