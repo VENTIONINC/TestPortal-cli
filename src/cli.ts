@@ -14,11 +14,11 @@ export function createProgram(converter = new Converter()): Command {
   const program = new Command();
 
   program
-    .name('test-convert')
+    .name('test-portal-cli')
     .description(
       'Convert test reports from popular frameworks to unified format'
     )
-    .version('1.1.2');
+    .version(require('../package.json').version);
 
   program
     .requiredOption('-i, --input <path>', 'Path to the source report file')
