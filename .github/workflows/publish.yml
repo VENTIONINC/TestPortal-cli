@@ -182,9 +182,17 @@ jobs:
           VERSION: ${{ steps.source.outputs.version }}
         shell: bash
         run: |
+          VERIFY_DIR="$(mktemp -d "$RUNNER_TEMP/public-cli.XXXXXX")"
+          cp "$GITHUB_WORKSPACE/release-source/examples/playwright-example.json" "$VERIFY_DIR/report.json"
+          touch "$VERIFY_DIR/npmrc" "$VERIFY_DIR/global-npmrc"
+          export NPM_CONFIG_USERCONFIG="$VERIFY_DIR/npmrc"
+          export NPM_CONFIG_GLOBALCONFIG="$VERIFY_DIR/global-npmrc"
+          export NPM_CONFIG_CACHE="$VERIFY_DIR/npm-cache"
+          export NPM_CONFIG_REGISTRY=https://registry.npmjs.org/
+          cd "$VERIFY_DIR"
           ACTUAL_VERSION="$(npx --yes "test-portal-integration-cli@$VERSION" --version)"
           [[ "$ACTUAL_VERSION" == "$VERSION" ]] || { echo "CLI version mismatch: $ACTUAL_VERSION != $VERSION"; exit 1; }
-          npx --yes "test-portal-integration-cli@$VERSION" -i release-source/examples/playwright-example.json -t playwright -o "$RUNNER_TEMP/converted.json"
+          npx --yes "test-portal-integration-cli@$VERSION" -i report.json -t playwright -o "$RUNNER_TEMP/converted.json"
           node -e 'const r=require(process.env.RUNNER_TEMP+"/converted.json"); if(r.reportFormat!=="CTRF"||!r.results.tests.length) throw Error("Public package conversion failed")'
 
       - name: Verification result

@@ -286,3 +286,57 @@ test('bootstrap rejects missing credentials and npm authentication rejection wit
     fs.rmSync(temp, { recursive: true, force: true });
   }
 });
+test('public install step executes outside a matching source package with empty npm configuration', () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { spawnSync } = require('node:child_process');
+  const yaml = require('js-yaml');
+  const workflow = yaml.load(
+    fs.readFileSync('.github/workflows/publish.yml', 'utf8')
+  );
+  const step = workflow.jobs.verify.steps.find(s => s.id === 'install');
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'tp-workflow-install-'));
+  try {
+    const checkout = path.join(temp, 'checkout');
+    const fixtureDir = path.join(checkout, 'release-source/examples');
+    const runner = path.join(temp, 'runner');
+    const bin = path.join(temp, 'bin');
+    for (const dir of [fixtureDir, runner, bin])
+      fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(checkout, 'package.json'), JSON.stringify(pkg));
+    fs.writeFileSync(path.join(fixtureDir, 'playwright-example.json'), '{}');
+    fs.writeFileSync(
+      path.join(bin, 'npx'),
+      `#!/usr/bin/env node
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+assert.ok(!fs.existsSync('package.json'), 'npx must not run inside the source package');
+assert.equal(fs.readFileSync(process.env.NPM_CONFIG_USERCONFIG, 'utf8'), '');
+assert.equal(fs.readFileSync(process.env.NPM_CONFIG_GLOBALCONFIG, 'utf8'), '');
+const args = process.argv.slice(2);
+if (args.includes('--version')) console.log(process.env.VERSION);
+else {
+  assert.ok(fs.existsSync(args[args.indexOf('-i') + 1]));
+  fs.writeFileSync(args[args.indexOf('-o') + 1], JSON.stringify({reportFormat:'CTRF',results:{tests:[{}]}}));
+}
+`,
+      { mode: 0o755 }
+    );
+    const result = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', step.run], {
+      cwd: checkout,
+      env: {
+        ...process.env,
+        PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+        GITHUB_WORKSPACE: checkout,
+        RUNNER_TEMP: runner,
+        VERSION: pkg.version,
+      },
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(fs.existsSync(path.join(runner, 'converted.json')));
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+});
