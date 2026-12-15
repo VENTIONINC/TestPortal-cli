@@ -3,6 +3,14 @@ name: Publish CLI to public npm
 on:
   workflow_dispatch:
     inputs:
+      operation:
+        description: 'Publish a new release, or verify an existing publication'
+        required: true
+        default: publish
+        type: choice
+        options:
+          - publish
+          - verify
       release_tag:
         description: 'Existing stable release tag, for example v2.1.1'
         required: true
@@ -25,6 +33,7 @@ concurrency:
 
 jobs:
   publish:
+    if: inputs.operation == 'publish'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -104,16 +113,11 @@ jobs:
           unset NODE_AUTH_TOKEN NPM_TOKEN
           npm publish "$ARCHIVE" --access public --registry=https://registry.npmjs.org --ignore-scripts
 
-      - name: Verify public publication
-        id: verify
-        run: node scripts/release-check.js verify
-
-      - name: Release result
+      - name: Publication result
         if: always()
         env:
           BOOTSTRAP_RESULT: ${{ steps.bootstrap.outcome }}
           TRUSTED_RESULT: ${{ steps.trusted.outcome }}
-          VERIFY_RESULT: ${{ steps.verify.outcome }}
           VERSION: ${{ steps.source.outputs.version }}
           COMMIT: ${{ steps.source.outputs.commit }}
         shell: bash
@@ -123,13 +127,81 @@ jobs:
             echo "Source: $RELEASE_TAG ($COMMIT)"
             echo "Authentication: $AUTHENTICATION (required owner: igor_ventionteams)"
             if [[ "$BOOTSTRAP_RESULT" == success || "$TRUSTED_RESULT" == success ]]; then
-              if [[ "$VERIFY_RESULT" == success ]]; then
-                echo 'Publication succeeded; public registry metadata verified.'
-                echo "npx test-portal-integration-cli@$VERSION -i report.json -t playwright -o converted.json"
-              else
-                echo 'Publication succeeded but public verification failed. Inspect npm before retrying; this version is immutable.'
-              fi
+              echo 'Publication accepted. Public availability is checked by the separate verify job.'
             else
-              echo 'Publication was not confirmed. Inspect errors and npm state before any retry; no automatic second attempt was made.'
+              echo 'Publication was not confirmed. Inspect errors and npm state before retrying.'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  verify:
+    needs: publish
+    if: ${{ always() && (inputs.operation == 'verify' || needs.publish.result == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
+    steps:
+      - name: Validate tag input
+        shell: bash
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo 'Select an existing stable vX.Y.Z tag'; exit 1; }
+
+      - name: Checkout workflow verification tools
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Checkout selected release metadata
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.release_tag }}
+          path: release-source
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Validate selected release
+        id: source
+        working-directory: release-source
+        run: node ../scripts/release-check.js source "$RELEASE_TAG"
+
+      - name: Verify public metadata
+        id: metadata
+        env:
+          VERSION: ${{ steps.source.outputs.version }}
+        run: node scripts/release-check.js verify "$VERSION"
+
+      - name: Verify public installation and conversion
+        id: install
+        env:
+          VERSION: ${{ steps.source.outputs.version }}
+        shell: bash
+        run: |
+          ACTUAL_VERSION="$(npx --yes "test-portal-integration-cli@$VERSION" --version)"
+          [[ "$ACTUAL_VERSION" == "$VERSION" ]] || { echo "CLI version mismatch: $ACTUAL_VERSION != $VERSION"; exit 1; }
+          npx --yes "test-portal-integration-cli@$VERSION" -i release-source/examples/playwright-example.json -t playwright -o "$RUNNER_TEMP/converted.json"
+          node -e 'const r=require(process.env.RUNNER_TEMP+"/converted.json"); if(r.reportFormat!=="CTRF"||!r.results.tests.length) throw Error("Public package conversion failed")'
+
+      - name: Verification result
+        if: always()
+        env:
+          METADATA_RESULT: ${{ steps.metadata.outcome }}
+          INSTALL_RESULT: ${{ steps.install.outcome }}
+          VERSION: ${{ steps.source.outputs.version }}
+          COMMIT: ${{ steps.source.outputs.commit }}
+        shell: bash
+        run: |
+          {
+            echo "Package: test-portal-integration-cli@$VERSION"
+            echo "Source: $RELEASE_TAG ($COMMIT)"
+            if [[ "$METADATA_RESULT" == success && "$INSTALL_RESULT" == success ]]; then
+              echo 'Public metadata, installation, and conversion verified.'
+            else
+              echo 'Public verification failed. Re-run only the failed verify job, or dispatch operation=verify; neither path republishes.'
             fi
           } >> "$GITHUB_STEP_SUMMARY"

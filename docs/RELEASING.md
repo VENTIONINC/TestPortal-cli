@@ -71,12 +71,27 @@ that same archive, without rebuilding or invoking package publish scripts.
 For local contribution checks also run `npm run format` and inspect its diff.
 Local checks are evidence about the archive, not evidence of publication.
 
+## Retry verification without a new package version
+
+The workflow has an **operation** input: `publish` (the default) or `verify`.
+Publishing and public verification run in separate jobs. If npm accepts a publish
+but its package processing takes longer than the verification window, use
+**Re-run failed jobs** to rerun only verification. The successful publish job is
+not repeated.
+
+To check an already accepted release using the latest workflow configuration,
+choose **Run workflow** on `main`, set **operation: verify** and the existing
+**release_tag**, such as `v2.1.1`. This skips the publishing job and checks release
+metadata, public installation, and conversion without an npm token or a new
+version. The verification tools come from the selected workflow ref, while
+package/version/commit identity is validated from the selected release tag.
+
 ## Verify the result
 
 Read the workflow summary for package/version, selected tag/commit,
 authentication mode, publication outcome, and public metadata verification.
 The workflow checks duplicate versions and waits a bounded time for public
-metadata. Publication failure and publication-success/verification-failure have
+metadata (up to five minutes of polling delays, plus request time). Publication failure and publication-success/verification-failure have
 separate summaries. If a publish step fails or is interrupted, inspect npm before
 retrying: a response failure can occur after registry acceptance. No automatic
 second publication attempt runs.
