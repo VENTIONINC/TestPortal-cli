@@ -74,7 +74,7 @@ async function verify(
   fetcher,
   pause = ms => new Promise(resolve => setTimeout(resolve, ms))
 ) {
-  for (let attempt = 0; attempt < 6; attempt++) {
+  for (let attempt = 0; attempt < 31; attempt++) {
     try {
       const pkg = await lookup(
         `https://registry.npmjs.org/${NAME}/${version}`,
@@ -83,11 +83,13 @@ async function verify(
       if (pkg?.name === NAME && pkg.version === version && pkg.dist?.tarball)
         return;
     } catch (error) {
-      if (attempt === 5) throw error;
+      if (attempt === 30) throw error;
     }
-    if (attempt < 5) await pause(5000);
+    if (attempt < 30) await pause(10000);
   }
-  throw new Error('Public metadata is not visible after bounded verification');
+  throw new Error(
+    'Public metadata is not visible after bounded verification; inspect npm before retrying publication'
+  );
 }
 async function main() {
   const [operation, argument] = process.argv.slice(2);
@@ -126,7 +128,14 @@ async function main() {
     );
     console.log('Verified npm publisher: igor_ventionteams');
   } else if (operation === 'verify') {
-    await verify(pkg.version);
+    const version = argument || pkg.version;
+    assert.match(
+      version,
+      /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/,
+      'Select a stable X.Y.Z version'
+    );
+    await verify(version);
+    console.log(`Public metadata verified: ${NAME}@${version}`);
   } else throw new Error('Unknown release check');
 }
 module.exports = {

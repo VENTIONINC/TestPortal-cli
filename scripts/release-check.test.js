@@ -81,7 +81,27 @@ test('verification is bounded and cannot publish or republish', async () => {
       async () => {}
     )
   );
-  assert.equal(calls, 6);
+  assert.equal(calls, 31);
+  let propagationChecks = 0;
+  await verify(
+    '2.1.1',
+    async () => {
+      propagationChecks++;
+      return propagationChecks <= 6
+        ? { status: 404 }
+        : {
+            status: 200,
+            json: async () => ({
+              ...pkg,
+              dist: { tarball: 'https://registry.npmjs.org/archive.tgz' },
+            }),
+          };
+    },
+    async delay => {
+      assert.equal(delay, 10000);
+    }
+  );
+  assert.equal(propagationChecks, 7);
   await verify(
     '2.1.1',
     registry(200, {
@@ -102,6 +122,44 @@ test('workflow is manual-only and validates the same archive before either publi
     ['trusted', 'bootstrap']
   );
   assert.equal(workflow.jobs.publish.permissions['id-token'], 'write');
+  assert.deepEqual(workflow.on.workflow_dispatch.inputs.operation.options, [
+    'publish',
+    'verify',
+  ]);
+  assert.equal(workflow.jobs.publish.if, "inputs.operation == 'publish'");
+  const verification = workflow.jobs.verify;
+  assert.equal(verification.needs, 'publish');
+  assert.match(verification.if, /always\(\)/);
+  assert.match(verification.if, /inputs.operation == 'verify'/);
+  assert.match(verification.if, /needs.publish.result == 'success'/);
+  assert.deepEqual(verification.permissions, { contents: 'read' });
+  assert.doesNotMatch(
+    JSON.stringify(verification),
+    /npm publish|secrets\.|NODE_AUTH_TOKEN|id-token/
+  );
+  assert.ok(
+    verification.steps.some(step =>
+      step.run?.includes('release-check.js verify "$VERSION"')
+    )
+  );
+  assert.ok(
+    verification.steps.some(step =>
+      step.run?.includes('npx --yes "test-portal-integration-cli@$VERSION"')
+    )
+  );
+  assert.equal(
+    verification.steps.find(
+      step => step.name === 'Checkout workflow verification tools'
+    ).with.ref,
+    undefined
+  );
+  assert.equal(
+    verification.steps.find(step => step.name === 'Validate selected release')[
+      'working-directory'
+    ],
+    'release-source'
+  );
+
   const steps = workflow.jobs.publish.steps;
   const smoke = steps.findIndex(
     s => s.name === 'Smoke-test the release archive'
