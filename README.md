@@ -16,6 +16,23 @@ A powerful CLI tool and programmatic library for converting test reports from po
 - ⚡ **Fast & reliable**: Built with TypeScript for type safety
 - 📝 **Detailed output**: Comprehensive test results with error details
 
+## 🛠️ Development Setup
+
+In a Git checkout, `npm install` automatically activates the versioned Husky
+pre-commit hook. The guarded installer skips CI, production installs, installs
+without development dependencies, and source trees without Git metadata. To
+reactivate the hook in an existing clone, run `npm run prepare` and verify
+`git config --local --get core.hooksPath` prints `.husky/_`.
+
+The hook runs these non-interactive checks once each, in order:
+
+1. `npm run typecheck`
+2. `npm run lint`
+3. `npm test -- --ci`
+
+The hook is for this repository's development checkout. Installing the published
+CLI package does not install Husky in a consumer project.
+
 ## 🚀 Installation
 
 ### Global Installation (CLI)
@@ -33,7 +50,7 @@ npm install test-portal-integration-cli
 ### Direct execution (no installation required)
 
 ```bash
-npx test-portal-integration-cli@1.1.2 -i report.json -t playwright -o converted.json
+npx test-portal-integration-cli@2.1.0 -i report.json -t playwright -o converted.json
 ```
 
 Global installation exposes `test-portal-cli`. For a project-local installation,
@@ -55,7 +72,7 @@ steps:
     env:
       TEST_PORTAL_URL: ${{ secrets.TEST_PORTAL_URL }}
       TEST_PORTAL_API_KEY: ${{ secrets.TEST_PORTAL_API_KEY }}
-    run: npx --yes test-portal-integration-cli@1.1.2 -i report.json -t playwright
+    run: npx --yes test-portal-integration-cli@2.1.0 -i report.json -t playwright
 ```
 
 ## Migration from GitHub Packages
@@ -65,7 +82,7 @@ Replace `@vention-test-portal/test-portal-integration-cli` dependencies with
 
 ```bash
 npm uninstall @vention-test-portal/test-portal-integration-cli
-npm install test-portal-integration-cli@1.1.2
+npm install test-portal-integration-cli@2.1.0
 ```
 
 Remove the obsolete `@vention-test-portal:registry=https://npm.pkg.github.com`
@@ -100,7 +117,7 @@ TEST_ENVIRONMENT=develop
 EXECUTION_TYPE=release \
 TEST_ENVIRONMENT=develop \
 GITHUB_ACTIONS=true GITHUB_RUN_NUMBER=42 GITHUB_WORKFLOW=e2e \
-npx test-portal-integration-cli@1.1.2 -i examples/playwright-example.json -t playwright
+npx test-portal-integration-cli@2.1.0 -i examples/playwright-example.json -t playwright
 ```
 
 ### CLI Examples
@@ -388,7 +405,7 @@ Use repository secrets to configure the Test Portal URL and API key:
     TEST_PORTAL_URL: ${{ secrets.TEST_PORTAL_URL }}
     TEST_PORTAL_API_KEY: ${{ secrets.TEST_PORTAL_API_KEY }}
   run: |
-    npx test-portal-integration-cli@1.1.2 -i test-results.json -t playwright
+    npx test-portal-integration-cli@2.1.0 -i test-results.json -t playwright
 ```
 
 ### With File Output
@@ -399,7 +416,7 @@ Use repository secrets to configure the Test Portal URL and API key:
     TEST_PORTAL_URL: ${{ secrets.TEST_PORTAL_URL }}
     TEST_PORTAL_API_KEY: ${{ secrets.TEST_PORTAL_API_KEY }}
   run: |
-    npx test-portal-integration-cli@1.1.2 -i test-results.json -t playwright \
+    npx test-portal-integration-cli@2.1.0 -i test-results.json -t playwright \
       --output artifacts/unified-report.json
 
 - name: Upload Test Results
@@ -417,7 +434,7 @@ test_report_conversion:
     TEST_PORTAL_URL: $TEST_PORTAL_URL
     TEST_PORTAL_API_KEY: $TEST_PORTAL_API_KEY
   script:
-    - npx test-portal-integration-cli@1.1.2 -i test-results.json -t playwright
+    - npx test-portal-integration-cli@2.1.0 -i test-results.json -t playwright
 ```
 
 ## 🛠️ Development
