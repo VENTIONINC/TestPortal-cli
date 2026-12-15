@@ -1,5 +1,5 @@
 {
-  "name": "@vention-test-portal/test-portal-integration-cli",
+  "name": "test-portal-integration-cli",
   "version": "1.1.2",
   "description": "A lightweight Node.js CLI utility that converts test reports from popular frameworks to unified format",
   "main": "dist/index.js",
@@ -7,7 +7,8 @@
     "test-portal-cli": "dist/cli.js"
   },
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com"
+    "registry": "https://registry.npmjs.org",
+    "access": "public"
   },
   "files": [
     "dist/**/*",
@@ -30,7 +31,8 @@
     "format:check": "prettier --check src/**/*.ts",
     "clean": "rimraf dist",
     "prepublishOnly": "npm run clean && npm run build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "smoke:package": "node scripts/smoke-package.js"
   },
   "keywords": [
     "test",
@@ -44,7 +46,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Vention-Test-Portal/test-portal-integration-cli.git"
+    "url": "git+https://github.com/VENTIONINC/TestPortal-cli.git"
   },
   "author": "iharMikailau",
   "license": "Apache-2.0",
@@ -77,5 +79,6 @@
     "form-data": "4.0.4",
     "xml2js": "0.6.2",
     "zod": "3.25.67"
-  }
+  },
+  "types": "dist/index.d.ts"
 }
