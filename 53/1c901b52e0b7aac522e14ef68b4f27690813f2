@@ -1,0 +1,39 @@
+.github/workflows/publish.yml
+  s_6f59605d0ed0b8::t_618f502d48f6fe 1,4-17,21-24,29-34,36-41,43-45,50-51,53-55,60-96,98-135
+.npmrc
+  s_6f59605d0ed0b8::t_8f2f3b79846fc6 1
+AGENTS.md
+  s_6f59605d0ed0b8::t_95d906a7f6be0e 55
+README.md
+  s_6f59605d0ed0b8::t_5f55b1f9536ed7 3,5,24,30,33,35-37,39-41,43,45,49-50,53,58,61,63-69,71-75,103,128,144,213,225,232,244,391,402,420,426-427,479-481
+docs/RELEASING.md
+  s_6f59605d0ed0b8::t_bc6cea954bb35c 3-46,49-58,61-65,67-68,70,72-78,80,82-85,87-114
+package-lock.json
+  s_6f59605d0ed0b8::t_b193353f569eb2 2,8
+package.json
+  s_6f59605d0ed0b8::t_ed4be79fa8a0d5 2,10-11,34-35,49,82-83
+scripts/release-check.js
+  s_6f59605d0ed0b8::t_f0119a35d12ee9 1-143
+scripts/release-check.test.js
+  s_6f59605d0ed0b8::t_b8f0f37018313d 1-230
+scripts/smoke-package.js
+  s_6f59605d0ed0b8::t_3967292b9e0382 1-167
+src/cli.ts
+  s_6f59605d0ed0b8::t_11ffac14edd9ad 17,21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "531c901b52e0b7aac522e14ef68b4f27690813f2",
+  "prompts": {},
+  "sessions": {
+    "s_6f59605d0ed0b8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27a0b-e9e7-7353-9ed5-65ae401397fb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ihar Mikailau <ihar.mikailau@ventionteams.com>"
+    }
+  }
+}
