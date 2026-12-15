@@ -13,32 +13,36 @@ Public package: `test-portal-integration-cli`. The first public npm version is
    The tag must also contain the release workflow, scripts, and package changes.
 3. Select the reviewed release commit and create its stable `vX.Y.Z` tag through
    the authorized release process. Package metadata, both lockfile versions and
-   names, and the tag must agree. For this first release use `v2.1.0`.
+   names, and the tag must agree. The next release uses `v2.1.1`; `v2.1.0` is already published.
 4. Check the exact version on public npm before release. Never overwrite or
    automatically bump a published version.
 
 Pushing a branch or tag, opening a PR, or creating a GitHub Release **does not
-publish**. Only an explicit **Run workflow** invocation publishes.
+publish**. Subsequent releases require an explicit **Run workflow** invocation.
 
-## First publication: owner setup
+## First publication and current authentication
 
-The owner must log into npm as `igor_ventionteams`, not a personal account. Check
-`npm whoami --registry=https://registry.npmjs.org` before preparing a credential.
-Do not paste tokens into chat, repository files, or logs.
+The owner published the full `2.1.0` archive locally using the
+`igor_ventionteams` login and personally completed npm's browser authentication.
+No GitHub `NPM_TOKEN` was needed for that publication. Public metadata, archive
+integrity, and credential-free npx conversion were verified separately.
 
-For the previously absent package, configure a short-lived npm publishing
-credential that can create the unscoped package and satisfies npm's publishing
-policy (including any required bypass-2FA permission). Store it in the GitHub
-repository's Actions secret **NPM_TOKEN**. Keep the token narrowly scoped with a
-short expiry. The workflow exposes it only to the bootstrap publication step,
-checks its actual identity with `npm whoami`, and refuses any identity other than
-`igor_ventionteams`. Missing or rejected credentials stop publication. A registry
-lookup error is never treated as proof that the package is absent.
+The npm trusted publisher is configured for `VENTIONINC/TestPortal-cli` and
+`publish.yml`, with direct `npm publish` permission. At setup it is **pending
+validation**: a successful trusted workflow publication is needed to validate
+it. Read npm's displayed validation deadline; an expired configuration must be
+recreated. Never republish `2.1.0` to validate trust.
 
-After an explicit release decision, open **Actions → Publish CLI to public npm →
-Run workflow**. Choose the reviewed workflow ref, set **release_tag** to
-`v2.1.0` and **authentication** to `bootstrap`. Bootstrap refuses an existing
-package. Confirm the selected tag resolves to the intended commit before running.
+After reviewing and merging the next version, open **Actions → Publish CLI to
+public npm → Run workflow** on `main`. Set **release_tag** to `v2.1.1` and
+**authentication** to `trusted`. Confirm the tag points to the reviewed release
+commit. This publishes a real new version; it is not a dry run.
+
+Trusted mode uses OIDC without a stored npm token. The workflow retains an
+alternate `bootstrap` input for an absent package, but its preflight rejects
+bootstrap now that this package exists. Do not configure a CI token for this
+release. The account's npm owner remains `igor_ventionteams`; token-free OIDC is
+verified by publication, not `npm whoami`.
 
 ## Validation and the tested archive
 
@@ -55,7 +59,7 @@ node --test scripts/release-check.test.js
 npm run clean
 npm run build
 npm pack --json --pack-destination /tmp
-npm run smoke:package -- /tmp/test-portal-integration-cli-2.1.0.tgz
+npm run smoke:package -- /tmp/test-portal-integration-cli-2.1.1.tgz
 ```
 
 The smoke check installs the archive in temporary directories without registry
@@ -80,8 +84,8 @@ second publication attempt runs.
 After successful publication, verify outside the checkout with no npm credentials:
 
 ```bash
-npm view test-portal-integration-cli@2.1.0 --registry=https://registry.npmjs.org
-npx test-portal-integration-cli@2.1.0 -i report.json -t playwright -o converted.json
+npm view test-portal-integration-cli@2.1.1 --registry=https://registry.npmjs.org
+npx test-portal-integration-cli@2.1.1 -i report.json -t playwright -o converted.json
 ```
 
 Use a supported Playwright JSON report. Separately verify upload against an
@@ -102,8 +106,8 @@ After the first package exists, the owner configures its npm **Trusted Publisher
 - No environment name (this workflow does not select a GitHub environment)
 
 While logged in as `igor_ventionteams`, verify package ownership and these exact
-settings, revoke the bootstrap credential in npm, and remove GitHub's `NPM_TOKEN`
-secret. For later reviewed version tags, use the same manual button with
+settings. If a bootstrap credential or GitHub `NPM_TOKEN` secret was created,
+revoke/remove it; the interactive first publication did not require either. For later reviewed version tags, use the same manual button with
 **authentication: trusted** (the default). It grants `id-token: write` and injects
 no stored npm token; there is no token fallback. The preflight also requires
 `igor_ventionteams` among the package maintainers. `npm whoami` is not an OIDC
