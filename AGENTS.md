@@ -52,4 +52,4 @@ into unified format.
 
 ## Releasing
 
-The release process is automated via GitHub Actions triggered by tags. See [docs/RELEASING.md](docs/RELEASING.md) for the full release flow.
+Publish to public npm only through the manual GitHub Actions Run workflow button. Select a reviewed stable release tag and explicit trusted/bootstrap authentication; tag pushes do not publish. Use manual trusted publishing without a stored npm token for existing packages. The workflow must be available on the GitHub default branch. See [docs/RELEASING.md](docs/RELEASING.md) for bootstrap credential identity checks, trusted-publisher setup and credential removal, validation, and separate public installation/live upload acceptance.

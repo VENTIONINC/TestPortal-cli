@@ -1,10 +1,12 @@
-# 🧪 Test Report Converter
+# 🧪 Test Portal Integration CLI
 
-[![npm version](https://img.shields.io/npm/v/@vention-test-portal/test-portal-integration-cli)](https://www.npmjs.com/package/@vention-test-portal/test-portal-integration-cli)
+[![npm version](https://img.shields.io/npm/v/test-portal-integration-cli)](https://www.npmjs.com/package/test-portal-integration-cli)
+[![Node.js](https://img.shields.io/node/v/test-portal-integration-cli)](https://www.npmjs.com/package/test-portal-integration-cli)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![Tests](https://github.com/Vention-Test-Portal/test-portal-integration-cli/workflows/Tests/badge.svg)](https://github.com/Vention-Test-Portal/test-portal-integration-cli/actions)
 
-A powerful CLI tool and programmatic library for converting test reports from popular testing frameworks to unified format. Supports both local file output and remote webhook delivery with comprehensive retry logic and authentication.
+A CLI and Node.js library for converting test reports to CTRF (Common Test Report Format) and uploading them to Test Portal. Save reports locally, print them to stdout, or send them as multipart uploads with API-key authentication.
+
+[Test Portal documentation](https://ventioninc.github.io/TestPortal-documentation/) covers setup, report uploads, integrations, and product workflows.
 
 ## ✨ Features
 
@@ -12,7 +14,7 @@ A powerful CLI tool and programmatic library for converting test reports from po
 - 📊 **CTRF format**: Common Test Report Format for consistent structure
 - 🚀 **CLI & Programmatic**: Use as command-line tool or Node.js library
 - 🌐 **Webhook delivery**: Send reports to remote endpoints with retry logic
-- 🔒 **Authentication**: Support for Bearer tokens and custom headers
+- 🔒 **Authentication**: Test Portal API keys (`X-API-Key`) and custom HTTP headers
 - ⚡ **Fast & reliable**: Built with TypeScript for type safety
 - 📝 **Detailed output**: Comprehensive test results with error details
 
@@ -38,76 +40,60 @@ CLI package does not install Husky in a consumer project.
 ### Global Installation (CLI)
 
 ```bash
-npm install -g @vention-test-portal/test-portal-integration-cli
+npm install -g test-portal-integration-cli
 ```
 
 ### Local Installation (Library)
 
 ```bash
-npm install @vention-test-portal/test-portal-integration-cli
+npm install test-portal-integration-cli
 ```
+
+### Direct execution (no installation required)
+
+Replace `X.Y.Z` in version-pinned examples with the package version you want to use.
+
+```bash
+npx test-portal-integration-cli@X.Y.Z -i report.json -t playwright -o converted.json
+```
+
+Global installation exposes `test-portal-cli`. For a project-local installation,
+use `npm exec -- test-portal-cli -i report.json -t playwright -o converted.json`.
+Public npm installation requires no registry credentials.
 
 ## 📦 GitHub Actions Usage
 
-To use this CLI in your GitHub Actions workflows to upload test reports:
-
-### 1. Configure Permissions and Secrets
-
-Ensure your workflow has permission to read packages and access the repository.
-
-### 2. Add Workflow Step
-
-Add the following step to your `.github/workflows/test.yml` (or equivalent):
+Generate a supported report first, then convert and upload it:
 
 ```yaml
 steps:
-  - name: Checkout
-    uses: actions/checkout@v4
-
-  - name: Set up Node
-    uses: actions/setup-node@v4
+  - uses: actions/checkout@v4
+  - uses: actions/setup-node@v4
     with:
       node-version: '22'
-      registry-url: 'https://npm.pkg.github.com'
-
-  - name: Configure npm auth for GitHub Packages
-    run: |
-      echo "@vention-test-portal:registry=https://npm.pkg.github.com" >> .npmrc
-      echo "//npm.pkg.github.com/:_authToken=${{ secrets.GITHUB_TOKEN }}" >> .npmrc
-
-  - name: Install test reporter CLI
-    run: |
-      npm install @vention-test-portal/test-portal-integration-cli
-
-  - name: Run tests
-    run: |
-      # Run your tests and generate a report (e.g., JUnit, JSON)
-      npm test -- --json --outputFile=report.json
-
+  # Your existing test step generates report.json in Playwright JSON format.
   - name: Send test report
     env:
       TEST_PORTAL_URL: ${{ secrets.TEST_PORTAL_URL }}
       TEST_PORTAL_API_KEY: ${{ secrets.TEST_PORTAL_API_KEY }}
-    run: |
-      # Use npx to run the CLI
-      npx test-portal-cli report.json
+    run: npx --yes test-portal-integration-cli@X.Y.Z -i report.json -t playwright
 ```
 
-### 3. Local Development
+## Migration from GitHub Packages
 
-To use the package locally:
+Replace `@vention-test-portal/test-portal-integration-cli` dependencies with
+`test-portal-integration-cli` and update library imports to the unscoped name:
 
-1. Create a Personal Access Token (PAT) with `read:packages` scope.
-2. Add the following to your `~/.npmrc`:
-   ```ini
-   @vention-test-portal:registry=https://npm.pkg.github.com
-   //npm.pkg.github.com/:_authToken=YOUR_PAT
-   ```
-3. Install and run:
-   ```bash
-   npm install @vention-test-portal/test-portal-integration-cli
-   npx test-portal-cli report.json
-   ```
+```bash
+npm uninstall @vention-test-portal/test-portal-integration-cli
+npm install test-portal-integration-cli@X.Y.Z
+```
+
+Remove the obsolete `@vention-test-portal:registry=https://npm.pkg.github.com`
+entry from project/user npm configuration. Remove a GitHub Packages token entry
+only if no other dependency uses it. Preserve unrelated registry settings and
+`TEST_PORTAL_URL` / `TEST_PORTAL_API_KEY`. Existing installed `test-portal-cli`
+commands keep the same options. The old GitHub Packages versions remain available.
 
 ## 📖 Usage
 
@@ -135,14 +121,22 @@ TEST_ENVIRONMENT=develop
 EXECUTION_TYPE=release \
 TEST_ENVIRONMENT=develop \
 GITHUB_ACTIONS=true GITHUB_RUN_NUMBER=42 GITHUB_WORKFLOW=e2e \
-npx test-portal-cli -i examples/playwright-example.json -t playwright
+npx test-portal-integration-cli@X.Y.Z -i examples/playwright-example.json -t playwright
 ```
 
 ### CLI Examples
 
+`--output` and `--stdout` control local output. A configured `TEST_PORTAL_URL`
+still causes an upload; unset it and use a working directory without a `.env`
+webhook setting when you only want local conversion. Without output options or
+a webhook, the CLI writes `<input-basename>.unified.json` containing CTRF.
+
+The `examples/` paths below refer to files in the GitHub checkout. When using the
+npm package, supply paths to your own reports.
+
 ```bash
-# Convert Playwright results to unified format (file only)
-test-portal-cli -i examples/playwright-example.json -t playwright -o unified-report.json
+# Write Playwright results as CTRF (also uploads if a webhook is configured)
+test-portal-cli -i examples/playwright-example.json -t playwright -o ctrf-report.json
 
 # Send report to TEST_PORTAL_URL from .env (automatic)
 test-portal-cli -i examples/playwright-example.json -t playwright
@@ -150,22 +144,27 @@ test-portal-cli -i examples/playwright-example.json -t playwright
 # Override .env webhook URL
 test-portal-cli -i playwright-results.json -t playwright --webhook https://api.example.com/reports
 
-# Output to console only
+# Print CTRF to stdout (also uploads if a webhook is configured)
 test-portal-cli -i playwright-results.json -t playwright --stdout
 
 # File output + webhook to .env URL
-test-portal-cli -i playwright-results.json -t playwright -o unified-report.json
+test-portal-cli -i playwright-results.json -t playwright -o ctrf-report.json
 ```
 
 ### Programmatic Usage
 
+`convert()` returns a `UnifiedReport` with `stats` and `suites`. Its `output`,
+`stdout`, and `webhook` options serialize that report as CTRF. The library uses
+the supplied `webhook` option; the `TEST_PORTAL_URL` fallback and automatic
+`.env` loading belong to the CLI.
+
 ```typescript
-import { convert } from '@vention-test-portal/test-portal-integration-cli';
+import { convert } from 'test-portal-integration-cli';
 
 const report = await convert({
   input: './playwright-results.json',
   provider: 'playwright',
-  output: './unified-report.json',
+  output: './ctrf-report.json',
 });
 
 console.log('Conversion complete!', report);
@@ -176,11 +175,11 @@ console.log('Conversion complete!', report);
 ### Required Options
 
 - `-i, --input <path>` - Path to source report file
-- `-t, --type <provider>` - Provider type: jest, playwright, cypress, junit, vitest, nunit, mocha, pytest
+- `-t, --type <provider>` - Provider type: jest, playwright, cypress, junit, vitest, nunit, mocha, pytest, testng
 
 ### Output Options
 
-- `-o, --output <path>` - Write unified report to file
+- `-o, --output <path>` - Write CTRF JSON to a file
 - `--stdout` - Output to console instead of file
 
 ### Webhook Options
@@ -189,7 +188,7 @@ console.log('Conversion complete!', report);
 - `--headers <json>` - Custom headers as JSON string
 - `--method <method>` - HTTP method: POST, PUT, PATCH (default: POST)
 - `--timeout <ms>` - Request timeout in milliseconds (default: 30000)
-- `--retries <count>` - Number of retry attempts (default: 3)
+- `--retries <count>` - Total upload attempts, including the first (default: 3; use at least 1)
 - `--retry-delay <ms>` - Delay between retries in milliseconds (default: 1000)
 - `--verify-ssl` / `--no-verify-ssl` - SSL certificate verification
 
@@ -232,39 +231,38 @@ test-portal-cli -i results.json -t playwright \
   --timeout 60000
 ```
 
-### Skip SSL Verification (Development Only)
+### Self-signed HTTPS endpoints
 
-```bash
-test-portal-cli -i results.json -t playwright \
-  --webhook https://internal-api.company.com/reports \
-  --no-verify-ssl
-```
+The CLI exposes `--no-verify-ssl`, but the current implementation fails before
+sending a request when that option is used. Use an endpoint with a certificate
+trusted by your Node.js environment. The option is retained for compatibility;
+this release does not fix that limitation.
 
 ## 💻 Programmatic API
 
 ### Basic Conversion
 
 ```typescript
-import { convert } from '@vention-test-portal/test-portal-integration-cli';
+import { convert } from 'test-portal-integration-cli';
 
 const report = await convert({
   input: './test-results.json',
   provider: 'playwright',
-  output: './unified-report.json',
+  output: './ctrf-report.json',
 });
 ```
 
 ### With Webhook
 
 ```typescript
-import { convert } from '@vention-test-portal/test-portal-integration-cli';
+import { convert } from 'test-portal-integration-cli';
 
 const report = await convert({
   input: './test-results.json',
   provider: 'playwright',
   webhook: {
     url: 'https://api.example.com/reports',
-    authToken: 'your-api-token',
+    headers: { 'X-API-Key': process.env.TEST_PORTAL_API_KEY! },
     retries: 3,
   },
 });
@@ -273,21 +271,19 @@ const report = await convert({
 ### Advanced Usage
 
 ```typescript
-import {
-  convert,
-  Converter,
-} from '@vention-test-portal/test-portal-integration-cli';
+import { Converter } from 'test-portal-integration-cli';
 
 const converter = new Converter();
 
 // Check available providers
-console.log(converter.getAvailableProviders()); // ['jest', 'playwright', 'cypress', 'junit', 'vitest', 'nunit', 'mocha', 'pytest']
+console.log(converter.getAvailableProviders());
+// ['playwright', 'cypress', 'jest', 'junit', 'vitest', 'nunit', 'mocha', 'pytest', 'testng']
 
 // Convert with full options
 await converter.convertAndSave({
   input: './test-results.json',
   provider: 'playwright',
-  output: './unified-report.json',
+  output: './ctrf-report.json',
   webhook: {
     url: 'https://api.example.com/webhook',
     method: 'PUT',
@@ -303,63 +299,71 @@ await converter.convertAndSave({
 
 ## 📋 Provider Support
 
-### Status Mapping
+| Framework  | Provider     | Expected input                                   |
+| ---------- | ------------ | ------------------------------------------------ |
+| Playwright | `playwright` | Playwright JSON report                           |
+| Cypress    | `cypress`    | Mochawesome JSON with `stats` and `results`      |
+| Jest       | `jest`       | Jest JSON report                                 |
+| JUnit      | `junit`      | XML with `testsuite` or `testsuites`             |
+| Vitest     | `vitest`     | Vitest JSON report                               |
+| NUnit      | `nunit`      | NUnit XML report                                 |
+| Mocha      | `mocha`      | Mocha JSON with `stats` and a flat `tests` array |
+| Pytest     | `pytest`     | pytest-json-report JSON                          |
+| TestNG     | `testng`     | TestNG XML (`testng-results.xml`)                |
 
-| Framework  | Unified Status                                | Notes                                         |
-| ---------- | --------------------------------------------- | --------------------------------------------- |
-| Jest       | passed, failed, pending, todo                 | Standard Jest statuses                        |
-| Playwright | passed, failed, skipped, timeout, interrupted | Includes flaky test handling                  |
-| Cypress    | passed, failed, pending                       | Basic Cypress statuses                        |
-| JUnit      | passed, failed, skipped                       | XML format support                            |
-| Vitest     | passed, failed, skipped, pending, todo        | Jest-compatible format                        |
-| NUnit      | passed, failed, skipped                       | XML format support                            |
-| Pytest     | passed, failed, skipped                       | xfailed→skipped, xpassed→passed, error→failed |
+Reports must match the provider's expected shape. Jest suite entries need
+`testFilePath` and timing information (`perfStats.runtime`). The Cypress provider
+reads top-level `results[].tests` and expects each test's `title` as an array;
+flatten nested Mochawesome suites before conversion. See the
+[Jest](https://ventioninc.github.io/TestPortal-documentation/docs/integrations/jest)
+and [Cypress](https://ventioninc.github.io/TestPortal-documentation/docs/integrations/cypress)
+guides for normalization examples, and compare converted test counts with the
+source report.
 
-## 📊 Unified Output Format
+## 📊 CTRF Output Format
 
-The tool generates unified format reports with consistent structure:
+Files, stdout reports, and webhook uploads use this shape (illustrative values):
 
 ```json
 {
-  "id": "unique-report-id",
-  "runId": "optional-run-id",
-  "framework": "playwright",
-  "frameworkVersion": "1.40.0",
-  "stats": {
-    "total": 10,
-    "passed": 8,
-    "failed": 1,
-    "skipped": 1,
-    "duration": 45000,
-    "startTime": "2024-01-01T10:00:00.000Z",
-    "endTime": "2024-01-01T10:00:45.000Z"
-  },
-  "suites": [
-    {
-      "id": "suite-id",
-      "name": "Login Tests",
-      "file": "tests/login.spec.ts",
-      "tests": [
-        {
-          "id": "test-id",
-          "name": "should login with valid credentials",
-          "status": "passed",
-          "duration": 1500,
-          "results": [
-            {
-              "attemptNumber": 1,
-              "status": "passed",
-              "duration": 1500,
-              "startTime": "2024-01-01T10:00:00.000Z"
-            }
-          ]
-        }
-      ]
-    }
-  ],
-  "createdAt": "2024-01-01T10:00:45.000Z"
+  "reportFormat": "CTRF",
+  "specVersion": "0.0.0",
+  "results": {
+    "tool": { "name": "playwright" },
+    "summary": {
+      "tests": 1,
+      "passed": 1,
+      "failed": 0,
+      "pending": 0,
+      "skipped": 0,
+      "other": 0,
+      "start": 1767225600000,
+      "stop": 1767225601500
+    },
+    "tests": [
+      {
+        "name": "chromium › should log in",
+        "status": "passed",
+        "duration": 1500,
+        "suite": ["Login Tests"],
+        "filePath": "tests/login.spec.ts",
+        "rawStatus": "passed"
+      }
+    ],
+    "environment": {}
+  }
 }
 ```
+
+CTRF test statuses are `passed`, `failed`, `skipped`, `pending`, and `other`.
+Unified `todo` maps to CTRF `pending`; `timeout` and `interrupted` map to `other`.
+The original normalized status is kept in `rawStatus`. Test durations are in
+milliseconds, and summary `start`/`stop` are Unix timestamps in milliseconds.
+Available retry and error information is included when the provider supplies it.
+
+Webhook requests send this JSON as a file named `ctrf-report.json` in the multipart
+field `report`; receivers must accept multipart form data. The library's returned
+`UnifiedReport` has a different shape, as described above.
 
 ## 🔧 Framework Specific Notes
 
@@ -378,7 +382,7 @@ The tool generates unified format reports with consistent structure:
 ### Cypress
 
 - Supports mochawesome report format
-- Includes screenshot and video references
+- Converts test names, durations, statuses, and available errors
 - Maps pending tests appropriately
 
 ### JUnit
@@ -423,7 +427,7 @@ Use repository secrets to configure the Test Portal URL and API key:
     TEST_PORTAL_URL: ${{ secrets.TEST_PORTAL_URL }}
     TEST_PORTAL_API_KEY: ${{ secrets.TEST_PORTAL_API_KEY }}
   run: |
-    npx test-portal-cli -i test-results.json -t playwright
+    npx test-portal-integration-cli@X.Y.Z -i test-results.json -t playwright
 ```
 
 ### With File Output
@@ -434,14 +438,14 @@ Use repository secrets to configure the Test Portal URL and API key:
     TEST_PORTAL_URL: ${{ secrets.TEST_PORTAL_URL }}
     TEST_PORTAL_API_KEY: ${{ secrets.TEST_PORTAL_API_KEY }}
   run: |
-    npx test-portal-cli -i test-results.json -t playwright \
-      --output artifacts/unified-report.json
+    npx test-portal-integration-cli@X.Y.Z -i test-results.json -t playwright \
+      --output artifacts/ctrf-report.json
 
 - name: Upload Test Results
-  uses: actions/upload-artifact@v3
+  uses: actions/upload-artifact@v4
   with:
     name: test-results
-    path: artifacts/unified-report.json
+    path: artifacts/ctrf-report.json
 ```
 
 ### GitLab CI
@@ -452,14 +456,14 @@ test_report_conversion:
     TEST_PORTAL_URL: $TEST_PORTAL_URL
     TEST_PORTAL_API_KEY: $TEST_PORTAL_API_KEY
   script:
-    - npx test-portal-cli -i test-results.json -t playwright
+    - npx test-portal-integration-cli@X.Y.Z -i test-results.json -t playwright
 ```
 
 ## 🛠️ Development
 
 ```bash
-git clone https://github.com/Vention-Test-Portal/test-portal-integration-cli.git
-cd test-portal-integration-cli
+git clone https://github.com/VENTIONINC/TestPortal-cli.git
+cd TestPortal-cli
 npm install
 
 # Copy .env.example to .env and configure
@@ -483,7 +487,7 @@ For information on how to release new versions, see [docs/RELEASING.md](docs/REL
 ## 📋 Requirements
 
 - Node.js >= 18.0.0
-- TypeScript for development
+- TypeScript for development; the published package includes compiled JavaScript and type declarations
 
 ## 🐛 Troubleshooting
 
@@ -491,8 +495,8 @@ For information on how to release new versions, see [docs/RELEASING.md](docs/REL
 
 1. **File not found**: Ensure the input file path is correct
 2. **Invalid format**: Verify the provider type matches your test framework
-3. **Webhook failures**: Check network connectivity and authentication
-4. **SSL errors**: Use `--no-verify-ssl` for internal endpoints (not recommended for production)
+3. **Webhook failures**: Check the upload URL, API key, receiver response, and logs. A failed upload is logged as `Webhook failed`; conversion can still return successfully and the CLI can exit with code 0.
+4. **SSL errors**: Use a certificate trusted by your Node.js environment; see the self-signed HTTPS limitation above.
 
 ## 🤝 Contributing
 
@@ -511,9 +515,9 @@ for the full text and [NOTICE](NOTICE) for the project copyright notice.
 
 ## 🔗 Links
 
-- [Create an issue](https://github.com/Vention-Test-Portal/test-portal-integration-cli/issues)
-- [View existing issues](https://github.com/Vention-Test-Portal/test-portal-integration-cli/issues)
-- [Check documentation](https://github.com/Vention-Test-Portal/test-portal-integration-cli/wiki)
+- [Create an issue](https://github.com/VENTIONINC/TestPortal-cli/issues)
+- [View existing issues](https://github.com/VENTIONINC/TestPortal-cli/issues)
+- [Test Portal documentation](https://ventioninc.github.io/TestPortal-documentation/)
 
 ## 🙏 Acknowledgments
 
