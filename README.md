@@ -51,10 +51,15 @@ npm install test-portal-integration-cli
 
 ### Direct execution (no installation required)
 
+<<<<<<< HEAD
 Replace `X.Y.Z` in version-pinned examples with the package version you want to use.
 
 ```bash
 npx test-portal-integration-cli@X.Y.Z -i report.json -t playwright -o converted.json
+=======
+```bash
+npx test-portal-integration-cli@2.1.1 -i report.json -t playwright -o converted.json
+>>>>>>> origin/develop
 ```
 
 Global installation exposes `test-portal-cli`. For a project-local installation,
@@ -76,7 +81,11 @@ steps:
     env:
       TEST_PORTAL_URL: ${{ secrets.TEST_PORTAL_URL }}
       TEST_PORTAL_API_KEY: ${{ secrets.TEST_PORTAL_API_KEY }}
+<<<<<<< HEAD
     run: npx --yes test-portal-integration-cli@X.Y.Z -i report.json -t playwright
+=======
+    run: npx --yes test-portal-integration-cli@2.1.1 -i report.json -t playwright
+>>>>>>> origin/develop
 ```
 
 ## Migration from GitHub Packages
@@ -86,7 +95,11 @@ Replace `@vention-test-portal/test-portal-integration-cli` dependencies with
 
 ```bash
 npm uninstall @vention-test-portal/test-portal-integration-cli
+<<<<<<< HEAD
 npm install test-portal-integration-cli@X.Y.Z
+=======
+npm install test-portal-integration-cli@2.1.1
+>>>>>>> origin/develop
 ```
 
 Remove the obsolete `@vention-test-portal:registry=https://npm.pkg.github.com`
@@ -121,7 +134,11 @@ TEST_ENVIRONMENT=develop
 EXECUTION_TYPE=release \
 TEST_ENVIRONMENT=develop \
 GITHUB_ACTIONS=true GITHUB_RUN_NUMBER=42 GITHUB_WORKFLOW=e2e \
+<<<<<<< HEAD
 npx test-portal-integration-cli@X.Y.Z -i examples/playwright-example.json -t playwright
+=======
+npx test-portal-integration-cli@2.1.1 -i examples/playwright-example.json -t playwright
+>>>>>>> origin/develop
 ```
 
 ### CLI Examples
@@ -427,7 +444,11 @@ Use repository secrets to configure the Test Portal URL and API key:
     TEST_PORTAL_URL: ${{ secrets.TEST_PORTAL_URL }}
     TEST_PORTAL_API_KEY: ${{ secrets.TEST_PORTAL_API_KEY }}
   run: |
+<<<<<<< HEAD
     npx test-portal-integration-cli@X.Y.Z -i test-results.json -t playwright
+=======
+    npx test-portal-integration-cli@2.1.1 -i test-results.json -t playwright
+>>>>>>> origin/develop
 ```
 
 ### With File Output
@@ -438,7 +459,11 @@ Use repository secrets to configure the Test Portal URL and API key:
     TEST_PORTAL_URL: ${{ secrets.TEST_PORTAL_URL }}
     TEST_PORTAL_API_KEY: ${{ secrets.TEST_PORTAL_API_KEY }}
   run: |
+<<<<<<< HEAD
     npx test-portal-integration-cli@X.Y.Z -i test-results.json -t playwright \
+=======
+    npx test-portal-integration-cli@2.1.1 -i test-results.json -t playwright \
+>>>>>>> origin/develop
       --output artifacts/ctrf-report.json
 
 - name: Upload Test Results
@@ -456,7 +481,11 @@ test_report_conversion:
     TEST_PORTAL_URL: $TEST_PORTAL_URL
     TEST_PORTAL_API_KEY: $TEST_PORTAL_API_KEY
   script:
+<<<<<<< HEAD
     - npx test-portal-integration-cli@X.Y.Z -i test-results.json -t playwright
+=======
+    - npx test-portal-integration-cli@2.1.1 -i test-results.json -t playwright
+>>>>>>> origin/develop
 ```
 
 ## 🛠️ Development

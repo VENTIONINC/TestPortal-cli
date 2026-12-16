@@ -8,12 +8,17 @@ const {
   preflight,
   verify,
 } = require('./release-check');
+<<<<<<< HEAD
 const pkg = { name: 'test-portal-integration-cli', version: '1.2.3' };
+=======
+const pkg = { name: 'test-portal-integration-cli', version: '2.1.1' };
+>>>>>>> origin/develop
 const lock = { ...pkg, packages: { '': pkg } };
 const registry = (status, data) => async () => ({
   status,
   json: async () => data,
 });
+<<<<<<< HEAD
 test('release identity accepts a stable version and rejects missing/invalid tags and metadata mismatches', () => {
   assert.equal(validateRelease('v1.2.3', pkg, lock), '1.2.3');
   for (const tag of ['', '1.2.3', 'v01.2.3', 'v1.2.4', 'v1.2.3-beta'])
@@ -26,6 +31,20 @@ test('release identity accepts a stable version and rejects missing/invalid tags
   );
   assert.throws(() =>
     validateRelease('v1.2.3', pkg, {
+=======
+test('release identity accepts the initial version and rejects missing/invalid tags and metadata mismatches', () => {
+  assert.equal(validateRelease('v2.1.1', pkg, lock), '2.1.1');
+  for (const tag of ['', '2.1.1', 'v02.1.1', 'v2.1.2', 'v2.1.1-beta'])
+    assert.throws(() => validateRelease(tag, pkg, lock));
+  assert.throws(() =>
+    validateRelease('v2.1.1', { ...pkg, name: '@old/package' }, lock)
+  );
+  assert.throws(() =>
+    validateRelease('v2.1.1', pkg, { ...lock, version: '2.1.2' })
+  );
+  assert.throws(() =>
+    validateRelease('v2.1.1', pkg, {
+>>>>>>> origin/develop
       ...lock,
       packages: { '': { ...pkg, name: 'wrong' } },
     })
@@ -36,16 +55,28 @@ test('publisher requires the corporate identity', () => {
   assert.throws(() => validatePublisher('personal-account'));
 });
 test('bootstrap only accepts confirmed absence, never transport/authentication errors', async () => {
+<<<<<<< HEAD
   await preflight('bootstrap', '1.2.3', registry(404));
   for (const status of [401, 403, 429, 500])
     await assert.rejects(preflight('bootstrap', '1.2.3', registry(status)));
   await assert.rejects(
     preflight('bootstrap', '1.2.3', async () => {
+=======
+  await preflight('bootstrap', '2.1.1', registry(404));
+  for (const status of [401, 403, 429, 500])
+    await assert.rejects(preflight('bootstrap', '2.1.1', registry(status)));
+  await assert.rejects(
+    preflight('bootstrap', '2.1.1', async () => {
+>>>>>>> origin/develop
       throw new Error('network');
     })
   );
   await assert.rejects(
+<<<<<<< HEAD
     preflight('bootstrap', '1.2.3', registry(200, { versions: {} }))
+=======
+    preflight('bootstrap', '2.1.1', registry(200, { versions: {} }))
+>>>>>>> origin/develop
   );
 });
 test('trusted preflight rejects duplicate versions and incorrect ownership', async () => {
@@ -53,18 +84,31 @@ test('trusted preflight rejects duplicate versions and incorrect ownership', asy
     versions: {},
     maintainers: [{ name: 'igor_ventionteams' }],
   };
+<<<<<<< HEAD
   await preflight('trusted', '1.2.3', registry(200, existing));
   await assert.rejects(
     preflight(
       'trusted',
       '1.2.3',
       registry(200, { ...existing, versions: { '1.2.3': {} } })
+=======
+  await preflight('trusted', '2.1.1', registry(200, existing));
+  await assert.rejects(
+    preflight(
+      'trusted',
+      '2.1.1',
+      registry(200, { ...existing, versions: { '2.1.1': {} } })
+>>>>>>> origin/develop
     )
   );
   await assert.rejects(
     preflight(
       'trusted',
+<<<<<<< HEAD
       '1.2.3',
+=======
+      '2.1.1',
+>>>>>>> origin/develop
       registry(200, { ...existing, maintainers: [] })
     )
   );
@@ -73,7 +117,11 @@ test('verification is bounded and cannot publish or republish', async () => {
   let calls = 0;
   await assert.rejects(
     verify(
+<<<<<<< HEAD
       '1.2.3',
+=======
+      '2.1.1',
+>>>>>>> origin/develop
       async () => {
         calls++;
         return { status: 404 };
@@ -84,7 +132,11 @@ test('verification is bounded and cannot publish or republish', async () => {
   assert.equal(calls, 31);
   let propagationChecks = 0;
   await verify(
+<<<<<<< HEAD
     '1.2.3',
+=======
+    '2.1.1',
+>>>>>>> origin/develop
     async () => {
       propagationChecks++;
       return propagationChecks <= 6
@@ -103,7 +155,11 @@ test('verification is bounded and cannot publish or republish', async () => {
   );
   assert.equal(propagationChecks, 7);
   await verify(
+<<<<<<< HEAD
     '1.2.3',
+=======
+    '2.1.1',
+>>>>>>> origin/develop
     registry(200, {
       ...pkg,
       dist: { tarball: 'https://registry.npmjs.org/archive.tgz' },
@@ -200,7 +256,11 @@ test('source check requires an actual matching tag and commit, not a branch', ()
   const script = path.resolve('scripts/release-check.js');
   const git = args => execFileSync('git', args, { cwd: temp, stdio: 'pipe' });
   const check = () =>
+<<<<<<< HEAD
     spawnSync(process.execPath, [script, 'source', 'v1.2.3'], {
+=======
+    spawnSync(process.execPath, [script, 'source', 'v2.1.1'], {
+>>>>>>> origin/develop
       cwd: temp,
       encoding: 'utf8',
     });
@@ -221,9 +281,15 @@ test('source check requires an actual matching tag and commit, not a branch', ()
       '-m',
       'fixture',
     ]);
+<<<<<<< HEAD
     git(['branch', 'v1.2.3']);
     assert.notEqual(check().status, 0);
     git(['tag', 'v1.2.3']);
+=======
+    git(['branch', 'v2.1.1']);
+    assert.notEqual(check().status, 0);
+    git(['tag', 'v2.1.1']);
+>>>>>>> origin/develop
     assert.equal(check().status, 0);
     fs.writeFileSync(path.join(temp, 'other'), 'next commit');
     git(['add', '.']);
