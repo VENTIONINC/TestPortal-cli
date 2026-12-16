@@ -12,7 +12,7 @@ on:
           - publish
           - verify
       release_tag:
-        description: 'Existing stable release tag, for example v2.1.1'
+        description: 'Existing stable release tag in vX.Y.Z format'
         required: true
         type: string
       authentication:
