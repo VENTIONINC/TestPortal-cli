@@ -1,0 +1,23 @@
+.github/workflows/publish.yml
+  s_6f59605d0ed0b8::t_5dc9a4bec3a23d 15
+README.md
+  s_6f59605d0ed0b8::t_4a39e6567fb51b 54-55,57,79,89,124,430,441,459
+scripts/release-check.test.js
+  s_6f59605d0ed0b8::t_e07942efa608cd 11,17-19,22,25,28,39,41,43,48,56,60-61,67,76,87,106,203,224,226
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9a9ebc5c376290884917fd98c98597c636039094",
+  "prompts": {},
+  "sessions": {
+    "s_6f59605d0ed0b8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27a0b-e9e7-7353-9ed5-65ae401397fb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ihar Mikailau <ihar.mikailau@ventionteams.com>"
+    }
+  }
+}
