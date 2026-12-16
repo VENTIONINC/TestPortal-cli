@@ -52,4 +52,4 @@ into unified format.
 
 ## Releasing
 
-The release process is automated via GitHub Actions triggered by tags. See [docs/RELEASING.md](docs/RELEASING.md) for the full release flow.
+Publish to public npm only through the manual GitHub Actions Run workflow button. Select a reviewed stable release tag and explicit trusted/bootstrap authentication; tag pushes do not publish. The first public release, `test-portal-integration-cli@2.1.0`, was published with owner-approved interactive authentication as `igor_ventionteams`; subsequent releases use the manual trusted mode without an npm token. The workflow must be available on the GitHub default branch. See [docs/RELEASING.md](docs/RELEASING.md) for bootstrap credential identity checks, trusted-publisher setup and credential removal, validation, and separate public installation/live upload acceptance.
