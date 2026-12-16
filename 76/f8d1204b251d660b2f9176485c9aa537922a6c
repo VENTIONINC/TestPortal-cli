@@ -1,0 +1,19 @@
+docs/RELEASING.md
+  s_6f59605d0ed0b8::t_fb360d6fefa02c 3-5,17,24,26-27,31-32,34-35,52,74,92-93,100-101,114-117,119-120,122-124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "76f8d1204b251d660b2f9176485c9aa537922a6c",
+  "prompts": {},
+  "sessions": {
+    "s_6f59605d0ed0b8": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a27a0b-e9e7-7353-9ed5-65ae401397fb",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ihar Mikailau <ihar.mikailau@ventionteams.com>"
+    }
+  }
+}
