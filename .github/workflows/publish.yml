@@ -12,11 +12,7 @@ on:
           - publish
           - verify
       release_tag:
-<<<<<<< HEAD
         description: 'Existing stable release tag in vX.Y.Z format'
-=======
-        description: 'Existing stable release tag, for example v2.1.1'
->>>>>>> origin/develop
         required: true
         type: string
       authentication:
