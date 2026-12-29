@@ -96,7 +96,10 @@ export class HttpClient {
       if (axios.isAxiosError(error)) {
         const axiosError = error as AxiosError;
 
-        if (axiosError.code === 'ECONNABORTED') {
+        if (
+          axiosError.code === 'ECONNABORTED' ||
+          axiosError.code === 'ETIMEDOUT'
+        ) {
           return {
             success: false,
             status: 0,
@@ -119,6 +122,7 @@ export class HttpClient {
           success: false,
           status: 0,
           statusText: 'Network Error',
+          code: axiosError.code,
           error: axiosError.message,
         };
       }
@@ -137,7 +141,6 @@ export class HttpClient {
     fn: () => Promise<T>,
     config: WebhookRetryConfig
   ): Promise<T> {
-    let lastResult: T | undefined;
     let lastError: Error | undefined;
 
     for (let attempt = 1; attempt <= config.attempts; attempt++) {
@@ -150,7 +153,6 @@ export class HttpClient {
             return result;
           }
 
-          lastResult = result;
           if (attempt < config.attempts) {
             const delay = this.calculateRetryDelay(attempt, config);
             await this.sleep(delay);
@@ -169,10 +171,6 @@ export class HttpClient {
         const delay = this.calculateRetryDelay(attempt, config);
         await this.sleep(delay);
       }
-    }
-
-    if (lastResult) {
-      return lastResult;
     }
 
     throw lastError || new Error('All retry attempts failed');

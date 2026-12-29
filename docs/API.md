@@ -85,15 +85,21 @@ const report = await converter.convert({
 });
 ```
 
-##### `convertAndSave(options: ConvertOptions): Promise<void>`
+##### `convertAndSave(options: ConvertOptions): Promise<UnifiedReport>`
 
 Converts a test report and saves/sends it according to the options.
+With `options.webhook`, the library logs a final delivery failure and still
+resolves with the unified report when conversion and local output succeed.
+Local errors reject the promise. The CLI uses `TEST_PORTAL_URL` when
+`--webhook` is absent and exits 1 on final upload failure, even with a passing
+suite. A passing suite with successful conversion, output and any requested
+delivery exits 0.
 
 **Parameters:**
 
 - `options` (ConvertOptions): Configuration including output and webhook options
 
-**Returns:** `Promise<void>`
+**Returns:** `Promise<UnifiedReport>`
 
 **Example:**
 

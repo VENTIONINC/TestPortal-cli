@@ -88,3 +88,43 @@ export function expectStableCTRFReport(
   expect(report.results.summary.stop).toEqual(expect.any(Number));
   expect(report.results.environment).toEqual(expect.any(Object));
 }
+
+export async function writePlaywrightFixture(
+  testDataDir: string,
+  fileName: string
+): Promise<string> {
+  return writeTempJsonFile(testDataDir, fileName, {
+    config: {
+      version: '1.43.0',
+    },
+    suites: [
+      {
+        title: 'Converter Suite',
+        file: 'converter.spec.ts',
+        specs: [
+          {
+            title: 'should pass',
+            ok: true,
+            tags: [],
+            tests: [
+              {
+                status: 'passed',
+                results: [
+                  {
+                    status: 'passed',
+                    duration: 25,
+                    startTime: '2026-05-10T10:00:00.000Z',
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    stats: {
+      startTime: '2026-05-10T10:00:00.000Z',
+      duration: 25,
+    },
+  });
+}

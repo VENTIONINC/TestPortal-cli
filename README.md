@@ -122,6 +122,15 @@ GITHUB_ACTIONS=true GITHUB_RUN_NUMBER=42 GITHUB_WORKFLOW=e2e \
 npx test-portal-integration-cli@2.1.1 -i examples/playwright-example.json -t playwright
 ```
 
+### Exit status
+
+For a passing suite, successful conversion and any configured upload exit with
+code 0. Both `--webhook` and the `TEST_PORTAL_URL` fallback make delivery
+required. If the last attempt fails, the CLI exits with code 1 and writes the
+HTTP status and safe rejection reason or connection cause to stderr. Completed
+`--output` files and `--stdout` reports remain available. Library callers using
+`convertAndSave` retain best-effort delivery.
+
 ### CLI Examples
 
 `--output` and `--stdout` control local output. A configured `TEST_PORTAL_URL`
