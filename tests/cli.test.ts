@@ -28,13 +28,14 @@ describe('CLI', () => {
     process.env = { ...originalEnv };
     converter = {
       getAvailableProviders: jest.fn().mockReturnValue(['playwright']),
-      convertAndSave: jest.fn().mockResolvedValue(report),
+      convertForCli: jest.fn().mockResolvedValue(report),
     } as unknown as Converter;
     jest.spyOn(console, 'log').mockImplementation(() => undefined);
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
   });
 
   afterEach(() => {
+    process.exitCode = 0;
     process.env = originalEnv;
     jest.restoreAllMocks();
   });
@@ -67,7 +68,7 @@ describe('CLI', () => {
       '--no-verify-ssl',
     ]);
 
-    expect(converter.convertAndSave).toHaveBeenCalledWith({
+    expect(converter.convertForCli).toHaveBeenCalledWith({
       input: 'input.json',
       output: 'output.json',
       provider: 'playwright',
@@ -99,7 +100,7 @@ describe('CLI', () => {
       'playwright',
     ]);
 
-    expect(converter.convertAndSave).toHaveBeenCalledWith(
+    expect(converter.convertForCli).toHaveBeenCalledWith(
       expect.objectContaining({
         webhook: expect.objectContaining({
           url: 'https://example.com/from-env',
@@ -109,58 +110,49 @@ describe('CLI', () => {
   });
 
   it('should report invalid header JSON and exit without conversion', async () => {
-    const exitSpy = jest.spyOn(process, 'exit').mockImplementation(code => {
-      throw new Error(`process.exit ${code}`);
-    });
     const program = createProgram(converter);
 
-    await expect(
-      program.parseAsync([
-        'node',
-        'cli',
-        '--input',
-        'input.json',
-        '--type',
-        'playwright',
-        '--webhook',
-        'https://example.com/webhook',
-        '--headers',
-        '{bad-json',
-      ])
-    ).rejects.toThrow('process.exit 1');
+    await program.parseAsync([
+      'node',
+      'cli',
+      '--input',
+      'input.json',
+      '--type',
+      'playwright',
+      '--webhook',
+      'https://example.com/webhook',
+      '--headers',
+      '{bad-json',
+    ]);
 
     expect(console.error).toHaveBeenCalledWith(
-      '❌ Invalid JSON format for headers:',
-      '{bad-json'
+      '❌ Error:',
+      'Invalid JSON format for headers'
     );
-    expect(converter.convertAndSave).not.toHaveBeenCalled();
-    expect(exitSpy).toHaveBeenCalledWith(1);
+    expect(converter.convertForCli).not.toHaveBeenCalled();
+    expect(process.exitCode).toBe(1);
   });
 
   it('should report conversion failures and exit non-zero', async () => {
     jest
-      .spyOn(converter, 'convertAndSave')
+      .spyOn(converter, 'convertForCli')
       .mockRejectedValueOnce(new Error('conversion failed'));
-    const exitSpy = jest.spyOn(process, 'exit').mockImplementation(code => {
-      throw new Error(`process.exit ${code}`);
-    });
+
     const program = createProgram(converter);
 
-    await expect(
-      program.parseAsync([
-        'node',
-        'cli',
-        '--input',
-        'input.json',
-        '--type',
-        'playwright',
-      ])
-    ).rejects.toThrow('process.exit 1');
+    await program.parseAsync([
+      'node',
+      'cli',
+      '--input',
+      'input.json',
+      '--type',
+      'playwright',
+    ]);
 
     expect(console.error).toHaveBeenCalledWith(
       '❌ Error:',
       'conversion failed'
     );
-    expect(exitSpy).toHaveBeenCalledWith(1);
+    expect(process.exitCode).toBe(1);
   });
 });

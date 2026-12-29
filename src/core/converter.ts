@@ -9,6 +9,9 @@ import { ProviderRegistry } from '@/core/provider-registry';
 import { HttpClient } from '@/utils/http-client';
 import { convertUnifiedToCTRF } from '@/utils/ctrf-converter';
 
+import { uploadError } from '@/utils/upload-error';
+import { WebhookConfig } from '@/types/webhook';
+
 export class Converter {
   private providers: ProviderRegistry;
   private httpClient: HttpClient;
@@ -39,10 +42,22 @@ export class Converter {
   }
 
   async convertAndSave(options: ConvertOptions): Promise<UnifiedReport> {
+    return this.save(options, false);
+  }
+
+  /** @internal */
+  async convertForCli(options: ConvertOptions): Promise<UnifiedReport> {
+    return this.save(options, true);
+  }
+
+  private async save(
+    options: ConvertOptions,
+    required: boolean
+  ): Promise<UnifiedReport> {
     const unifiedReport = await this.convert(options);
 
     const webhookPromise = options.webhook
-      ? this.sendWebhook(unifiedReport, options.webhook)
+      ? this.sendWebhook(unifiedReport, options.webhook, required)
       : Promise.resolve();
 
     const outputPromise = this.handleOutput(unifiedReport, options);
@@ -52,13 +67,21 @@ export class Converter {
       outputPromise,
     ]);
 
+    if (required && webhookResult.status === 'rejected') {
+      const local =
+        outputResult.status === 'rejected'
+          ? ' Local output failed: ' + outputResult.reason.message
+          : '';
+      throw new Error('Upload failed: ' + webhookResult.reason.message + local);
+    }
+
     if (outputResult.status === 'rejected') {
       throw outputResult.reason;
     }
 
     if (webhookResult.status === 'rejected') {
       console.error('❌ Webhook failed:', webhookResult.reason.message);
-    } else if (options.webhook) {
+    } else if (!required && options.webhook) {
       console.log('✅ Successfully sent to webhook:', options.webhook.url);
     }
 
@@ -85,10 +108,20 @@ export class Converter {
     // If webhook is configured but no output/stdout specified, skip file output
   }
 
-  private async sendWebhook(report: UnifiedReport, config: any): Promise<void> {
-    const response = await this.httpClient.sendWebhook(report, config);
+  private async sendWebhook(
+    report: UnifiedReport,
+    config: WebhookConfig,
+    required: boolean
+  ): Promise<void> {
+    const response = await this.httpClient
+      .sendWebhook(report, config)
+      .catch(error => {
+        if (required) throw new Error('Request failed');
+        throw error;
+      });
 
     if (!response.success) {
+      if (required) throw new Error(uploadError(response, config));
       throw new Error(
         response.error || `HTTP ${response.status}: ${response.statusText}`
       );

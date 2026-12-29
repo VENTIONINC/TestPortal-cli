@@ -65,12 +65,8 @@ export function createProgram(converter = new Converter()): Command {
           if (options.headers) {
             try {
               webhookConfig.headers = JSON.parse(options.headers);
-            } catch (error) {
-              console.error(
-                '❌ Invalid JSON format for headers:',
-                options.headers
-              );
-              process.exit(1);
+            } catch {
+              throw new Error('Invalid JSON format for headers');
             }
           }
         }
@@ -83,16 +79,16 @@ export function createProgram(converter = new Converter()): Command {
           ...(webhookConfig && { webhook: webhookConfig }),
         };
 
-        await converter.convertAndSave(convertOptions);
+        await converter.convertForCli(convertOptions);
 
-        if (!options.stdout && !options.output) {
+        if (!options.stdout && !options.output && !webhookConfig) {
           console.log(
             `✅ Successfully converted ${options.input} to unified format`
           );
         }
       } catch (error) {
         console.error('❌ Error:', (error as Error).message);
-        process.exit(1);
+        process.exitCode = 1;
       }
     });
 
@@ -104,8 +100,8 @@ export async function runCli(argv = process.argv): Promise<void> {
 }
 
 if (require.main === module) {
-  runCli().catch(error => {
-    console.error('❌ Unexpected error:', error);
-    process.exit(1);
+  runCli().catch(() => {
+    console.error('❌ Unexpected error');
+    process.exitCode = 1;
   });
 }

@@ -7,6 +7,7 @@ import { HttpClient } from '@/utils/http-client';
 import { promises as fs } from 'fs';
 import { join, resolve } from 'path';
 import {
+  writePlaywrightFixture,
   cleanupTempDir,
   createTempDir,
   readCTRFReport,
@@ -91,8 +92,37 @@ describe('Converter', () => {
   });
 
   describe('convertAndSave', () => {
+    it('keeps library delivery optional and reports both CLI failures', async () => {
+      const input = await writePlaywrightFixture(testDataDir, 'reject.json');
+      const options = {
+        input,
+        provider: 'playwright',
+        webhook: { url: 'https://example.org' },
+      };
+      jest
+        .spyOn(HttpClient.prototype, 'sendWebhook')
+        .mockResolvedValue({
+          success: false,
+          status: 422,
+          statusText: 'Rejected',
+          data: { message: 'Missing project ID' },
+        });
+      const log = spyOnConsole('error');
+      await expect(converter.convertAndSave(options)).resolves.toHaveProperty(
+        'framework',
+        'playwright'
+      );
+      expect(log).toHaveBeenCalledWith(
+        '❌ Webhook failed:',
+        'HTTP 422: Rejected'
+      );
+      await expect(
+        converter.convertForCli({ ...options, output: testDataDir })
+      ).rejects.toThrow(/HTTP 422: Missing project ID.*Local output failed/);
+      expect(log).toHaveBeenCalledTimes(1);
+    });
     it('should write CTRF to stdout when stdout is requested', async () => {
-      const input = await writePlaywrightFixture('stdout.json');
+      const input = await writePlaywrightFixture(testDataDir, 'stdout.json');
       const logSpy = spyOnConsole('log');
 
       await converter.convertAndSave({
@@ -107,7 +137,7 @@ describe('Converter', () => {
     });
 
     it('should write CTRF to explicit output file', async () => {
-      const input = await writePlaywrightFixture('explicit.json');
+      const input = await writePlaywrightFixture(testDataDir, 'explicit.json');
       const output = join(testDataDir, 'report.json');
 
       await converter.convertAndSave({
@@ -122,7 +152,7 @@ describe('Converter', () => {
     });
 
     it('should write CTRF to default output file when no output or webhook is provided', async () => {
-      const input = await writePlaywrightFixture('default.json');
+      const input = await writePlaywrightFixture(testDataDir, 'default.json');
 
       await converter.convertAndSave({
         input,
@@ -138,7 +168,10 @@ describe('Converter', () => {
     });
 
     it('should send webhook without writing default output when only webhook is configured', async () => {
-      const input = await writePlaywrightFixture('webhook-only.json');
+      const input = await writePlaywrightFixture(
+        testDataDir,
+        'webhook-only.json'
+      );
       const sendWebhookSpy = jest
         .spyOn(HttpClient.prototype, 'sendWebhook')
         .mockResolvedValue({
@@ -167,7 +200,10 @@ describe('Converter', () => {
     });
 
     it('should send webhook and write output when both webhook and output are configured', async () => {
-      const input = await writePlaywrightFixture('webhook-output.json');
+      const input = await writePlaywrightFixture(
+        testDataDir,
+        'webhook-output.json'
+      );
       const output = join(testDataDir, 'webhook-output-ctrf.json');
       spyOnConsole('log');
       const sendWebhookSpy = jest
@@ -212,7 +248,10 @@ describe('Converter', () => {
     });
 
     it('should reject when writing output fails', async () => {
-      const input = await writePlaywrightFixture('write-failure.json');
+      const input = await writePlaywrightFixture(
+        testDataDir,
+        'write-failure.json'
+      );
 
       await expect(
         converter.convertAndSave({
@@ -223,41 +262,4 @@ describe('Converter', () => {
       ).rejects.toThrow();
     });
   });
-
-  async function writePlaywrightFixture(fileName: string): Promise<string> {
-    return writeTempJsonFile(testDataDir, fileName, {
-      config: {
-        version: '1.43.0',
-      },
-      suites: [
-        {
-          title: 'Converter Suite',
-          file: 'converter.spec.ts',
-          specs: [
-            {
-              title: 'should pass',
-              ok: true,
-              tags: [],
-              tests: [
-                {
-                  status: 'passed',
-                  results: [
-                    {
-                      status: 'passed',
-                      duration: 25,
-                      startTime: '2026-05-10T10:00:00.000Z',
-                    },
-                  ],
-                },
-              ],
-            },
-          ],
-        },
-      ],
-      stats: {
-        startTime: '2026-05-10T10:00:00.000Z',
-        duration: 25,
-      },
-    });
-  }
 });

@@ -16,6 +16,7 @@ export interface WebhookResponse {
   status: number;
   statusText: string;
   data?: any;
+  code?: string | undefined;
   error?: string | undefined;
 }
 

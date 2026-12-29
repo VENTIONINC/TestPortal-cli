@@ -1,13 +1,14 @@
 // Copyright 2026 VENSOLUTIONSGROUP LTD
 // SPDX-License-Identifier: Apache-2.0
 
+import { uploadError } from '@/utils/upload-error';
 import { HttpClient } from '@/utils/http-client';
 import { UnifiedReport } from '@/types/unified-report';
 import { WebhookConfig } from '@/types/webhook';
 
 jest.mock('axios', () => ({
   __esModule: true,
-  default: jest.fn(),
+  default: Object.assign(jest.fn(), { isAxiosError: () => true }),
   isAxiosError: jest.fn(),
 }));
 
@@ -85,6 +86,7 @@ describe('HttpClient', () => {
       mockedAxios.mockResolvedValueOnce(mockResponse);
 
       const config: WebhookConfig = {
+        retries: 1,
         url: 'https://example.com/webhook',
       };
 
@@ -114,6 +116,13 @@ describe('HttpClient', () => {
       expect(call?.data.constructor.name).toBe('FormData');
     });
 
+    it.each(['ECONNABORTED', 'ECONNREFUSED'])('reports %s', async code => {
+      const config = { url: 'https://example.org', retries: 1 };
+      mockedAxios.mockRejectedValueOnce({ code });
+      expect(
+        uploadError(await httpClient.sendWebhook(mockReport, config), config)
+      ).toMatch(/timed out|refused/);
+    });
     it('should handle failed webhook request', async () => {
       const mockResponse = {
         status: 500,
@@ -124,6 +133,7 @@ describe('HttpClient', () => {
       mockedAxios.mockResolvedValueOnce(mockResponse);
 
       const config: WebhookConfig = {
+        retries: 1,
         url: 'https://example.com/webhook',
       };
 
@@ -171,6 +181,7 @@ describe('HttpClient', () => {
       mockedAxios.mockResolvedValueOnce(mockResponse);
 
       const config: WebhookConfig = {
+        retries: 1,
         url: 'https://example.com/webhook',
       };
 
@@ -209,4 +220,26 @@ describe('HttpClient', () => {
       expect(mockedAxios).toHaveBeenCalledTimes(2);
     });
   });
+});
+
+it.each([
+  { message: 'Missing project ID' },
+  { error: 'Missing project ID' },
+  { detail: 'Missing project ID' },
+  'Missing project ID; Bearer private',
+])('formats safe reasons %j', data => {
+  expect(
+    uploadError(
+      { success: false, status: 422, statusText: '', data },
+      { url: 'https://example.org' }
+    )
+  ).toBe('HTTP 422: Missing project ID');
+});
+it('uses status alone for empty errors', () => {
+  expect(
+    uploadError(
+      { success: false, status: 503, statusText: '' },
+      { url: 'https://example.org' }
+    )
+  ).toBe('HTTP 503');
 });
