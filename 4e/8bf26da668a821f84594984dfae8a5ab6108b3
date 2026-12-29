@@ -1,0 +1,43 @@
+README.md
+  s_f9ee7128e104ae::t_a3709f591aed50 125-133
+docs/API.md
+  s_f9ee7128e104ae::t_d9a53ca366511d 88,91-96,102
+package.json
+  s_f9ee7128e104ae::t_7388dd0d1dfbf1 26
+src/cli.ts
+  s_f9ee7128e104ae::t_4ac01547061b7f 68-69,82,84,91,103-105
+src/core/converter.ts
+  s_f9ee7128e104ae::t_e85e20808780b6 12-14,45-56,60,70-77,84,111-121,124
+src/types/webhook.ts
+  s_f9ee7128e104ae::t_228eaf637b56ca 19
+src/utils/http-client.ts
+  s_f9ee7128e104ae::t_1e06f3c8959ee8 99-102,125
+src/utils/upload-error.ts
+  s_f9ee7128e104ae::t_7e07f2f80549dd 1-83
+tests/cli.test.ts
+  s_f9ee7128e104ae::t_44bc1101aaac70 31,38,71,103,115-126,129-130,132-133,138,140,143-150,156
+tests/converter.test.ts
+  s_f9ee7128e104ae::t_9a08c06f8871d9 10,95-123,125,140,155,171-174,203-206,251-254
+tests/test-utils.ts
+  s_f9ee7128e104ae::t_9992a736b673fc 91-130
+tests/upload-process.test.ts
+  s_f9ee7128e104ae::t_6dc64b2a8ff825 1-129
+tests/webhook.test.ts
+  s_f9ee7128e104ae::t_5bb99272206702 4,11,89,119-125,136,184,224-245
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4e8bf26da668a821f84594984dfae8a5ab6108b3",
+  "prompts": {},
+  "sessions": {
+    "s_f9ee7128e104ae": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c22c-8943-74e3-b3e9-72c4bb58983f",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Ihar Mikailau <ihar.mikailau@ventionteams.com>"
+    }
+  }
+}
